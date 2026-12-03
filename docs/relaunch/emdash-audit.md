@@ -6,6 +6,12 @@ Astro links its source. Template paths refer to [`emdash-cms/emdash`](https://gi
 `templates/` at commit `f911ced` (EmDash `main`, 1.7.0 in development), and the skill to
 [`emdash-cms/skills`](https://github.com/emdash-cms/skills) `skills/building-emdash-site/`.
 
+> **Follow-up:** the diagnosis, reproduction and fix plan are tracked in
+> [superbenefit/sb-website#102](https://github.com/superbenefit/sb-website/issues/102). Its proposal
+> supersedes "Recommended content model" and "Order of work" below. It adds one finding made after
+> this audit: a nested ref such as `{...page.edit[`layout.${block._key}.heading`]}` opens the admin
+> with that block field focused, so section fields get precise click-to-edit without a schema change.
+
 ## Summary
 
 The site's structure matches EmDash's documented patterns: a `pages` collection with a `blocks` field
