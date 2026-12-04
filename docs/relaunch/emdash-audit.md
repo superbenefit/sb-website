@@ -11,6 +11,15 @@ Astro links its source. Template paths refer to [`emdash-cms/emdash`](https://gi
 > supersedes "Recommended content model" and "Order of work" below. It adds one finding made after
 > this audit: a nested ref such as `{...page.edit[`layout.${block._key}.heading`]}` opens the admin
 > with that block field focused, so section fields get precise click-to-edit without a schema change.
+>
+> **Status (2026-12-04, branch `claude/awesome-archimedes-a3uhq3`):** D1, D3 and D4 fixed (every CMS
+> value carries its ref; section fields use nested refs, sections carry the `layout` ref; empty rich
+> text keeps its editor). D2 fixed for the hero, which is now fields of the page
+> (`scripts/migrate/hero-to-page-fields.mjs` moves a live database); other section copy stays in
+> blocks and opens the admin at its field. D5, D6 and D7 fixed. D9 fixed: editor renders leave out
+> `<ClientRouter />`, because the toolbar's inline script re-ran on every soft navigation and doubled
+> its handlers. D8, D10 and D11 are unchanged (decisions, not defects). `npm run edit-mode:check`
+> tests all of this.
 
 ## Summary
 
