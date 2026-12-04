@@ -1,0 +1,27 @@
+# Edit-mode check
+
+Tests that every CMS value on every route can be reached by EmDash's visual
+editor (the toolbar's **Edit** switch): text and images edited in place, rich
+text in its inline editor, and fields inside page sections opening the admin at
+that field. Background: issue #102.
+
+Local only (it signs in with EmDash's development bypass, which works only under
+`astro dev`):
+
+```bash
+rm -rf .wrangler/state      # a fresh local database
+npm run dev                 # in its own terminal
+npm run edit-mode:fixture   # one entry per route, every text value marked with its field
+npm run edit-mode:check     # exits 1 and lists anything the editor cannot reach
+```
+
+The check uses `playwright-core` (installed as `@axe-core/playwright`'s peer) and
+needs a Chromium build: `npx playwright install chromium`, or point
+`CHROMIUM_PATH` at an existing Chromium executable.
+
+How it works: the fixture writes each text value with a marker,
+`[[collection/slug:field.path]]`. The check opens each route with `?_edit` and
+the `emdash-edit-mode` cookie, and for each marker finds the nearest element
+with a field-level `data-emdash-ref`, as the toolbar's click handler does. That
+ref must name the same entry and field. A new route, block type or displayed
+field needs its fixture value (and, for a route, an entry in `ROUTES`).
