@@ -18,7 +18,7 @@
  * body or project, no element for it. The end block always keeps the link
  * to all updates.
  */
-import { getEmDashEntry } from 'emdash';
+import { decodeSlug, getEmDashEntry } from 'emdash';
 import { fieldRef } from '../../utils/edit';
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import PageHero from '../../components/PageHero.astro';
@@ -30,14 +30,14 @@ import { bylineNames, formatUpdateDate } from '../../utils/updates';
 import '../../styles/parts/sec.css';
 import '../../styles/parts/more.css';
 
-const slug = Astro.params.slug?.replace(/\/+$/, '');
+const slug = decodeSlug(Astro.params.slug)?.replace(/\/+$/, '');
 if (!slug) {
   return Astro.rewrite('/404');
 }
 const { entry: update, cacheHint, error } = await getEmDashEntry('updates', slug, {
   references: { project: true },
 });
-if (error) console.error(`[updates] entry ${slug}:`, error);
+if (error) throw error;
 if (!update) {
   return Astro.rewrite('/404');
 }
@@ -61,6 +61,7 @@ const ref = (field: string) => fieldRef(update.edit, field);
   title={title}
   description={data.excerpt ?? ''}
   seo={update}
+  collection="updates"
   type="article"
   publishedAt={date ?? undefined}
   dateModified={data.updatedAt}

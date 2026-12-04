@@ -70,6 +70,7 @@ const older = page < totalPages ? pageHref(page + 1) : null;
   title={title}
   description={pageEntry.description}
   seo={pageEntry.entry ?? undefined}
+  collection="pages"
   pageNumber={page}
   noindex={narrowed || query.sort === 'oldest'}
   bandFrom="cream"

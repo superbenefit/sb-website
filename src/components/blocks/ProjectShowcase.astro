@@ -18,7 +18,8 @@ type Props = BlockComponentProps<PageLayoutProjectShowcaseBlock>;
 const { value } = Astro.props;
 const place = (value as Placed<PageLayoutProjectShowcaseBlock>).__place;
 
-const { entries, cacheHint } = await getEmDashCollection('projects', { orderBy: { order: 'asc', title: 'asc' } });
+const { entries, cacheHint, error } = await getEmDashCollection('projects', { orderBy: { order: 'asc', title: 'asc' } });
+if (error) throw error;
 if (Astro.cache?.enabled && cacheHint) Astro.cache.set(cacheHint);
 const projects: SelectorProject[] = entries
   .filter(({ data }) => data.featured === true)

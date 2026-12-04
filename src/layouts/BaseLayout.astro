@@ -68,7 +68,14 @@ interface Props {
    * canonical win, and its `edit` proxy marks <main> as that entry for EmDash's
    * visual editor (the toolbar reads the entry's status from it; src/utils/edit.ts).
    */
-  seo?: Parameters<typeof getSeoMeta>[0] & { edit?: EditProxy };
+  seo?: Parameters<typeof getSeoMeta>[0] & { id?: string; data: { slug?: string | null }; edit?: EditProxy };
+  /**
+   * The collection `seo` comes from. With it the page context is a content
+   * page (`kind: 'content'` with the entry's collection and ID), as the SEO
+   * guide asks, so <EmDashHead> and plugins know which entry the page shows
+   * (https://docs.emdashcms.com/guides/seo/#render-seo-metadata-on-a-content-page).
+   */
+  collection?: string;
   /** Site name first in the <title>, and the whole title as og:title (home). */
   siteFirst?: boolean;
   /** Page of a paginated list; above 1 the title and description name it. */
@@ -107,6 +114,7 @@ const {
   title: fallbackTitle,
   description: fallbackDescription,
   seo,
+  collection,
   siteFirst = false,
   pageNumber = 1,
   ogImage = '/images/brand-showcase.webp',
@@ -167,7 +175,12 @@ const robots = noindex ? 'noindex, nofollow' : (meta?.robots ?? undefined);
 
 const page = createPublicPageContext({
   Astro,
-  kind: 'custom',
+  // A content page lets <EmDashHead> overlay the entry's SEO panel. Not on a
+  // later page of a list: the panel belongs to page 1, and its canonical and
+  // description would replace the later page's own.
+  ...(seo?.id && collection && !later
+    ? { kind: 'content' as const, content: { collection, id: seo.id, slug: seo.data.slug ?? null } }
+    : { kind: 'custom' as const }),
   pageType: type,
   title: fullTitle,
   pageTitle: siteFirst ? fullTitle : title,

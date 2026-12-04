@@ -25,7 +25,7 @@
  * are; the updates section is left out when no update names the project
  * (the mockups show neither case).
  */
-import { getEmDashEntry } from 'emdash';
+import { decodeSlug, getEmDashEntry } from 'emdash';
 import { fieldRef } from '../../utils/edit';
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import JsonLd from '../../components/JsonLd.astro';
@@ -42,10 +42,11 @@ import '../../styles/parts/more.css';
 
 /** How many updates the section shows: one row of the mockup's grid. */
 const UPDATES_SHOWN = 3;
-const slug = Astro.params.slug?.replace(/\/+$/, '');
-const { entry: project, cacheHint } = slug
+const slug = decodeSlug(Astro.params.slug);
+const { entry: project, cacheHint, error } = slug
   ? await getEmDashEntry('projects', slug, { references: { updates: { limit: 100 } } })
-  : { entry: null, cacheHint: undefined };
+  : { entry: null, cacheHint: undefined, error: undefined };
+if (error) throw error;
 if (!project) {
   return Astro.rewrite('/404');
 }
@@ -69,7 +70,7 @@ const hasFacts = Boolean(partner || website);
 const ref = (field: string) => fieldRef(project.edit, field);
 ---
 
-<BaseLayout title={title} description={summary} seo={project} bandFrom={updates.length > 0 ? 'green' : 'cream'}>
+<BaseLayout title={title} description={summary} seo={project} collection="projects" bandFrom={updates.length > 0 ? 'green' : 'cream'}>
   {/* schema.org Project (https://schema.org/Project): the fields an editor fills on the project. */}
   <JsonLd
     build={(site) => ({

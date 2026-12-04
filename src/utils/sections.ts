@@ -103,7 +103,8 @@ export async function getPageSections(
   slug: string,
   options: { hero: HeroVariant; heroArt?: boolean; fallback: string },
 ): Promise<PageSections> {
-  const { entry, cacheHint } = await getEmDashEntry('pages', slug);
+  const { entry, cacheHint, error } = await getEmDashEntry('pages', slug);
+  if (error) throw error;
   const layout = entry?.data.layout;
   const hero = (Array.isArray(layout) ? layout : []).find((block): block is PageLayoutHeroBlock => block._type === 'hero');
   const placed = placeSections(layout, { ...options, edit: entry?.edit });

@@ -20,9 +20,10 @@ import '../../styles/parts/blocks.css';
 type Props = BlockComponentProps<PageLayoutServiceListBlock>;
 const { value } = Astro.props;
 const place = (value as Placed<PageLayoutServiceListBlock>).__place;
-const { entries: services, cacheHint } = await getEmDashCollection('services', {
+const { entries: services, cacheHint, error } = await getEmDashCollection('services', {
   orderBy: { order: 'asc', created_at: 'asc' },
 });
+if (error) throw error;
 if (Astro.cache?.enabled && cacheHint) Astro.cache.set(cacheHint);
 const ref = blockRefs(place.edit, 'layout', value._key);
 ---
