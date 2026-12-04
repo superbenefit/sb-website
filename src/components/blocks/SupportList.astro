@@ -7,6 +7,7 @@ import { getEmDashCollection } from 'emdash';
 import type { BlockComponentProps } from 'emdash/ui';
 import type { PageLayoutSupportListBlock } from '../../../emdash-env';
 import type { Placed } from '../../utils/sections';
+import { blockRefs, fieldRef } from '../../utils/edit';
 import RichText from '../rich-text/RichText.astro';
 import SectionDivider from './SectionDivider.astro';
 import '../../styles/parts/sec.css';
@@ -19,24 +20,25 @@ const { entries: supports, cacheHint } = await getEmDashCollection('supports', {
   orderBy: { order: 'asc', created_at: 'asc' },
 });
 if (Astro.cache?.enabled && cacheHint) Astro.cache.set(cacheHint);
+const ref = blockRefs(place.edit, 'layout', value._key);
 ---
 
 <SectionDivider from={place.before} to={place.tone} bands={place.bands} />
-<section class="sec">
+<section class="sec" {...ref()}>
   <div class="wrap">
     {(value.heading || value.note) && (
       <div class="sec__head">
-        {value.heading && <h2 class="display">{value.heading}</h2>}
-        {value.note && <p class="caps sec__note">{value.note}</p>}
+        {value.heading && <h2 class="display" {...ref('heading')}>{value.heading}</h2>}
+        {value.note && <p class="caps sec__note" {...ref('note')}>{value.note}</p>}
       </div>
     )}
     <div class="blocks">
-      {supports.map(({ data }) => (
-        <article class="block">
-          <h3>{data.title}</h3>
+      {supports.map(({ data, edit }) => (
+        <article class="block" {...edit}>
+          <h3 {...fieldRef(edit, 'title')}>{data.title}</h3>
           <div class="block__main">
-            {data.summary && <p class="block__sum">{data.summary}</p>}
-            <RichText value={data.body} inherit />
+            {data.summary && <p class="block__sum" {...fieldRef(edit, 'summary')}>{data.summary}</p>}
+            <RichText value={data.body} inherit editRef={fieldRef(edit, 'body')} />
           </div>
         </article>
       ))}

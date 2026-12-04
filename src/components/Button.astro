@@ -6,17 +6,22 @@
  * the main action of a group and none on the secondary one.
  */
 import type { HTMLAttributes } from 'astro/types';
+import type { EditAttrs } from '../utils/edit';
 
 interface Props extends HTMLAttributes<'a'> {
   href: string;
   variant?: 'accent' | 'ink' | 'line';
   arrow?: boolean;
+  /** Visual editing ref for the label: put on a span around the label, so the arrow is not part of the edited text. */
+  labelRef?: EditAttrs;
 }
 
-const { href, variant = 'accent', arrow = false, class: className, ...rest } = Astro.props;
+const { href, variant = 'accent', arrow = false, labelRef, class: className, ...rest } = Astro.props;
+// Outside edit mode the ref is empty, and the label stays bare text.
+const wrap = Boolean(labelRef && Object.keys(labelRef).length > 0);
 ---
 
 <a class:list={['btn', `btn--${variant}`, className]} href={href} {...rest}>
-  <slot />
+  {wrap ? <span {...labelRef}><slot /></span> : <slot />}
   {arrow && <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" /></svg>}
 </a>

@@ -16,7 +16,9 @@
  *   other iframes render as EmDash renders them.
  * `table` is wrapped in the mockup's `scroll` box.
  */
+import { getEditMeta } from 'emdash';
 import type { PortableTextBlock } from 'emdash';
+import type { EditAttrs } from '../../utils/edit';
 import { PortableText } from 'emdash/ui';
 import RichTextCode from './RichTextCode.astro';
 import RichTextIframe from './RichTextIframe.astro';
@@ -28,9 +30,21 @@ interface Props {
   class?: string;
   /** Take font size and line height from the parent box. */
   inherit?: boolean;
+  /**
+   * Visual editing ref for the field (src/utils/edit.ts), on the `prose` box as
+   * in EmDash's preview guide (`<div {...entry.edit.content}><PortableText …/>`).
+   * For a top-level field EmDash's <PortableText> renders the inline editor
+   * itself; the ref gives the field its outline and comment badge. For rich
+   * text inside a block, a click opens the admin at that field.
+   */
+  editRef?: EditAttrs;
 }
 
-const { value, class: className, inherit = false } = Astro.props;
+const { value, class: className, inherit = false, editRef = {} } = Astro.props;
+// In edit mode an empty field still carries EmDash's edit metadata, so its
+// inline editor is rendered and the field can be filled in on the page
+// (https://docs.emdashcms.com/reference/api/#geteditmeta).
+const show = Boolean((value && value.length > 0) || getEditMeta(value));
 
 const components = {
   type: {
@@ -42,8 +56,8 @@ const components = {
 };
 ---
 
-{value && value.length > 0 && (
-  <div class:list={['prose', inherit && 'prose--inherit', className]}>
+{show && (
+  <div class:list={['prose', inherit && 'prose--inherit', className]} {...editRef}>
     <PortableText value={value} components={components} />
   </div>
 )}

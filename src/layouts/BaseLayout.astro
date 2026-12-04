@@ -43,6 +43,8 @@
 import { ClientRouter } from 'astro:transitions';
 import { Font } from 'astro:assets';
 import { getSeoMeta, getSiteSettingsWithCacheHint } from 'emdash';
+import type { EditProxy } from 'emdash';
+import type { EditAttrs } from '../utils/edit';
 import { createPublicPageContext } from 'emdash/page';
 import { EmDashHead } from 'emdash/ui';
 // Global styles first, so component styles come after them in the cascade.
@@ -61,8 +63,12 @@ interface Props {
   title: string;
   /** The entry's own description field, else fixed text; may be empty. */
   description: string;
-  /** The entry this page renders: its SEO panel title, description and canonical win. */
-  seo?: Parameters<typeof getSeoMeta>[0];
+  /**
+   * The entry this page renders: its SEO panel title, description and
+   * canonical win, and its `edit` proxy marks <main> as that entry for EmDash's
+   * visual editor (the toolbar reads the entry's status from it; src/utils/edit.ts).
+   */
+  seo?: Parameters<typeof getSeoMeta>[0] & { edit?: EditProxy };
   /** Site name first in the <title>, and the whole title as og:title (home). */
   siteFirst?: boolean;
   /** Page of a paginated list; above 1 the title and description name it. */
@@ -88,6 +94,8 @@ interface Props {
   bandFrom?: BandFrom;
   /** The band's first button; defaults to "Get in touch" and /contact/. */
   bandLabel?: string;
+  /** Visual editing ref for `bandLabel`, the field it repeats (src/utils/edit.ts). */
+  bandLabelRef?: EditAttrs;
   bandHref?: string;
   /** `band`: the band's own link leads and the page's button follows (contact). */
   bandLead?: 'page' | 'band';
@@ -114,6 +122,7 @@ const {
   closingBand = true,
   bandFrom,
   bandLabel,
+  bandLabelRef,
   bandHref,
   bandLead,
   cache = true,
@@ -198,9 +207,9 @@ const page = createPublicPageContext({
   </head>
   <body class={bodyClass}>
     <Header cache={cache} />
-    <main>
+    <main {...seo?.edit}>
       <slot />
-      {closingBand && <ClosingBand from={bandFrom} primaryLabel={bandLabel} primaryHref={bandHref} lead={bandLead} cache={cache} />}
+      {closingBand && <ClosingBand from={bandFrom} primaryLabel={bandLabel} primaryLabelRef={bandLabelRef} primaryHref={bandHref} lead={bandLead} cache={cache} />}
     </main>
     <FooterFade />
     <Footer cache={cache} />

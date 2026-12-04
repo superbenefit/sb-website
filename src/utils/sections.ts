@@ -10,7 +10,7 @@
  * its route gives it.
  */
 import { getEmDashEntry } from 'emdash';
-import type { CacheHint, ContentEntry } from 'emdash';
+import type { CacheHint, ContentEntry, EditProxy } from 'emdash';
 import type { Page, PageLayoutBlock, PageLayoutHeroBlock, PageLayoutOfferPanelBlock } from '../../emdash-env';
 
 export type HeroVariant = 'home' | 'black' | 'charcoal' | 'gold' | 'green' | 'orange' | 'red';
@@ -29,7 +29,17 @@ export interface Place {
   heroArt: boolean;
   /** Offer panels that follow this one directly; they render side by side. */
   group?: PageLayoutOfferPanelBlock[];
+  /**
+   * The page entry's visual editing proxy, for the section's field refs
+   * (`src/utils/edit.ts`, `blockRefs`). <Blocks> passes a block component only
+   * its value, index and key (https://docs.emdashcms.com/guides/blocks/#create-the-astro-components),
+   * so it travels with the section's place. Absent with no page entry.
+   */
+  edit?: EditProxy;
 }
+
+/** Key of the stand-in hero for a page with no sections; its heading is the page's `title`. */
+export const FALLBACK_HERO_KEY = 'fallback';
 
 export type Placed<T extends PageLayoutBlock = PageLayoutBlock> = T & { __place: Place };
 
@@ -64,7 +74,7 @@ function toneOf(block: PageLayoutBlock, hero: HeroVariant): Tone {
 
 export function placeSections(
   layout: readonly PageLayoutBlock[] | null | undefined,
-  options: { hero: HeroVariant; heroArt?: boolean },
+  options: { hero: HeroVariant; heroArt?: boolean; edit?: EditProxy },
 ): Pick<PageSections, 'sections' | 'lastTone' | 'lastBands'> {
   const sections: Placed[] = [];
   let before: Tone | null = null;
@@ -77,7 +87,7 @@ export function placeSections(
     }
     const tone = toneOf(block, options.hero);
     if (last) last.__place.after = tone;
-    const place: Place = { before, bands, tone, after: null, hero: options.hero, heroArt: options.heroArt ?? false };
+    const place: Place = { before, bands, tone, after: null, hero: options.hero, heroArt: options.heroArt ?? false, edit: options.edit };
     if (block._type === 'offer_panel') place.group = [];
     sections.push({ ...block, __place: place });
     before = tone;
@@ -96,11 +106,11 @@ export async function getPageSections(
   const { entry, cacheHint } = await getEmDashEntry('pages', slug);
   const layout = entry?.data.layout;
   const hero = (Array.isArray(layout) ? layout : []).find((block): block is PageLayoutHeroBlock => block._type === 'hero');
-  const placed = placeSections(layout, options);
+  const placed = placeSections(layout, { ...options, edit: entry?.edit });
   if (placed.sections.length === 0) {
     // No entry, or an entry with no sections yet: the page still has its one <h1>.
-    const stand: PageLayoutHeroBlock = { _type: 'hero', _version: 1, _key: 'fallback', heading: entry?.data.title || options.fallback };
-    Object.assign(placed, placeSections([stand], options));
+    const stand: PageLayoutHeroBlock = { _type: 'hero', _version: 1, _key: FALLBACK_HERO_KEY, heading: entry?.data.title || options.fallback };
+    Object.assign(placed, placeSections([stand], { ...options, edit: entry?.edit }));
   }
   return {
     entry: entry ?? null,

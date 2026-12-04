@@ -70,10 +70,11 @@ async function main() {
 
   let failures = 0;
   for (const route of ROUTES) {
-    await open(page, `${BASE}${route}?_edit`);
+    const unhydrated = await open(page, `${BASE}${route}?_edit`);
     const result = await page.evaluate(inspect, { ids, kinds });
     const problems = [
       ...(result.editMode ? [] : ['the page is not in edit mode']),
+      ...(unhydrated ? [`${unhydrated} island(s), such as inline editors, did not load`] : []),
       ...result.problems,
     ];
     console.log(`${problems.length ? '✗' : '✓'} ${route}  ${result.markers} values, ${result.images} images`);
@@ -100,11 +101,21 @@ async function main() {
   console.log('\nEvery value can be reached by the visual editor.');
 }
 
-/** Loads a page and waits for the client-only inline editors to mount. */
+/**
+ * Loads a page and waits for its islands (the client-only inline editors) to
+ * hydrate: Astro removes an island's `ssr` attribute once it has. Returns the
+ * number that had not after 30 seconds; their values would be missing from
+ * the page, so they count as problems.
+ */
 async function open(page, url) {
   // Not `networkidle`: the contact page's Turnstile widget keeps the network busy.
   await page.goto(url, { waitUntil: 'load' });
-  await page.waitForTimeout(1500);
+  try {
+    await page.waitForFunction(() => !document.querySelector('astro-island[ssr]'), null, { timeout: 30_000 });
+  } catch {
+    // Reported by the caller.
+  }
+  return page.evaluate(() => document.querySelectorAll('astro-island[ssr]').length);
 }
 
 /** Runs in the page. */

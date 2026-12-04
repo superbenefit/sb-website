@@ -11,13 +11,15 @@
  * CSS aspect-ratio, as the update page's card does (pages/update.html,
  * `style="aspect-ratio: 3 / 1;"`). Without it the card is unchanged.
  */
-import type { InferCollectionData } from 'emdash';
+import type { EditProxy, InferCollectionData } from 'emdash';
+import { fieldRef } from '../utils/edit';
 import ImageSlot from './ImageSlot.astro';
 import StatusBadge from './StatusBadge.astro';
 import '../styles/parts/cc.css';
 
 interface Props {
-  project: { id: string; data: InferCollectionData<'projects'> };
+  /** A project entry; its `edit` proxy annotates the card for visual editing (src/utils/edit.ts). */
+  project: { id: string; data: InferCollectionData<'projects'>; edit?: EditProxy };
   /** Heading level of the name: h2 on the projects page. */
   as?: 'h2' | 'h3';
   /** CSS aspect-ratio for the cover, e.g. "3 / 1"; the rule's 16:9 otherwise. */
@@ -27,24 +29,25 @@ interface Props {
 const { project, as: Heading = 'h2', coverRatio } = Astro.props;
 const { title, summary, project_status, location, logo, cover, slug } = project.data;
 const href = `/projects/${slug ?? project.id}/`;
+const ref = (field: string) => fieldRef(project.edit, field);
 ---
 
-<article class="cc">
+<article class="cc" {...project.edit}>
   {cover && (
     <div class="cc__cover" style={coverRatio ? `aspect-ratio: ${coverRatio};` : undefined}>
-      <ImageSlot image={cover} sizes="(min-width: 1200px) 552px, (min-width: 760px) 50vw, 100vw" />
+      <ImageSlot image={cover} editRef={ref('cover')} sizes="(min-width: 1200px) 552px, (min-width: 760px) 50vw, 100vw" />
     </div>
   )}
   <div class="cc__body">
     <div class="cc__head">
-      {logo && <ImageSlot image={logo} kind="logo" sizes="56px" />}
+      {logo && <ImageSlot image={logo} kind="logo" editRef={ref('logo')} sizes="56px" />}
       <p class="cc__meta">
         <StatusBadge status={project_status} />
-        {location && <span class="caps">{location}</span>}
+        {location && <span class="caps" {...ref('location')}>{location}</span>}
       </p>
     </div>
-    <Heading><a href={href}>{title}</a></Heading>
-    <p class="sum">{summary}</p>
+    <Heading><a href={href} {...ref('title')}>{title}</a></Heading>
+    <p class="sum" {...ref('summary')}>{summary}</p>
     <div class="cc__foot">
       <span class="caps">View project</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" /></svg>
     </div>

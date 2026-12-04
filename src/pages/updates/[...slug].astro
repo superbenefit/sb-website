@@ -19,6 +19,7 @@
  * to all updates.
  */
 import { getEmDashEntry } from 'emdash';
+import { fieldRef } from '../../utils/edit';
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import PageHero from '../../components/PageHero.astro';
 import WaveDivider from '../../components/WaveDivider.astro';
@@ -53,6 +54,7 @@ const project = update.references?.project.entries[0] ?? null;
 // https://docs.emdashcms.com/guides/taxonomies/#display-an-entrys-terms).
 const [category] = data.terms?.category ?? [];
 const tags = data.terms?.tag ?? [];
+const ref = (field: string) => fieldRef(update.edit, field);
 ---
 
 <BaseLayout
@@ -65,7 +67,7 @@ const tags = data.terms?.tag ?? [];
   authorName={author ?? undefined}
   bandFrom="cream"
 >
-  <PageHero title={title} variant="gold" compact>
+  <PageHero title={title} variant="gold" compact refs={{ title: ref('title'), section: update.edit }}>
     <Fragment slot="meta">
       {category ? (
         <a class="caps article__cat" href={`/updates/?category=${encodeURIComponent(category.slug)}`}>{category.label}</a>
@@ -80,13 +82,13 @@ const tags = data.terms?.tag ?? [];
   <section class="sec">
     <div class="wrap">
       <article class="article">
-        {data.excerpt && <p class="article__lead">{data.excerpt}</p>}
+        {data.excerpt && <p class="article__lead" {...ref('excerpt')}>{data.excerpt}</p>}
         {data.cover && (
           <div class="article__cover">
-            <ImageSlot image={data.cover} sizes="(min-width: 800px) 760px, 100vw" priority />
+            <ImageSlot image={data.cover} sizes="(min-width: 800px) 760px, 100vw" priority editRef={ref('cover')} />
           </div>
         )}
-        <RichText value={data.body} />
+        <RichText value={data.body} editRef={ref('body')} />
         <div class="article__end">
           {tags.length > 0 && (
             <ul class="article__tags caps" aria-label="Tags">

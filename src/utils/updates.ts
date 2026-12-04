@@ -209,7 +209,8 @@ export async function getUpdatesPage(
       date: entry.data.publishedAt,
       excerpt: entry.data.excerpt,
       cover: entry.data.cover,
-      project: project ? { title: project.data.title, href: projectHref(project) } : null,
+      edit: entry.edit,
+      project: project ? { title: project.data.title, href: projectHref(project), edit: project.edit } : null,
       category: category ? { label: category.label, href: `/updates/?category=${encodeURIComponent(category.slug)}` } : null,
     };
   });
