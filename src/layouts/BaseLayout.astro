@@ -173,6 +173,19 @@ const image = new URL(meta?.ogImage || coverImage || ogImage, `${siteUrl}/`).hre
 // "Hide from search engines" in the SEO panel (getSeoMeta's `robots`), or the page's own `noindex`.
 const robots = noindex ? 'noindex, nofollow' : (meta?.robots ?? undefined);
 
+// EmDash's visual editing toolbar is an inline script that sets itself up on
+// each run. Under <ClientRouter /> it runs again after every client-side
+// navigation and adds its click handlers again, so one click opens the admin
+// once per page visited (issue #102). An inline script may re-run after a
+// navigation (https://docs.astro.build/en/guides/view-transitions/#script-re-execution),
+// and a page without <ClientRouter /> is reached by a full page load
+// (https://docs.astro.build/en/guides/view-transitions/#preventing-client-side-navigation),
+// so the editor's render of a page leaves it out. The entry's edit proxy says
+// which render this is: outside edit mode it adds nothing
+// (https://docs.emdashcms.com/reference/api/#contententry). Edit renders are
+// never shared-cached (EmDash marks them private), so visitors keep the router.
+const editing = Object.keys({ ...seo?.edit }).length > 0;
+
 const page = createPublicPageContext({
   Astro,
   // A content page lets <EmDashHead> overlay the entry's SEO panel. Not on a
@@ -216,7 +229,7 @@ const page = createPublicPageContext({
     {preconnect.map((origin) => <link rel="preconnect" href={origin} />)}
     <Font cssVariable="--font-playfair" preload />
     <Font cssVariable="--font-inter" preload />
-    <ClientRouter />
+    {!editing && <ClientRouter />}
   </head>
   <body class={bodyClass}>
     <Header cache={cache} />

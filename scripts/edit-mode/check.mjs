@@ -24,7 +24,8 @@
  * It also requires:
  * - an entry-level ref for every entry the page shows a field of;
  * - an `image` field ref around every CMS image;
- * - an inline editor for an empty rich text field (the `funding` support's body).
+ * - an inline editor for an empty rich text field (the `funding` support's body);
+ * - after moving between pages through the header, one admin window per click.
  *
  * Exits 1 and lists what is missing when any check fails.
  */
@@ -93,6 +94,26 @@ async function main() {
   console.log(`${emptyBody ? '✓' : '✗'} /accelerator/  empty rich text field has an editor`);
   if (!emptyBody) failures += 1;
 
+  // Moving between pages keeps one toolbar: a click on a section field opens
+  // the admin once, not once per page visited (BaseLayout leaves out
+  // <ClientRouter /> in edit mode, so the toolbar's script runs once per page).
+  await context.addInitScript(() => {
+    window.__opened = [];
+    window.open = (url) => void window.__opened.push(url);
+  });
+  await open(page, `${BASE}/accelerator/?_edit`);
+  for (const href of ['/about/', '/accelerator/']) {
+    await page.locator(`header a[href="${href}"]`).first().click();
+    await page.waitForURL(`**${href}`);
+    await settle(page);
+  }
+  await page.evaluate(() => (window.__opened = []));
+  await page.locator('.sec__note').first().click();
+  await page.waitForTimeout(500);
+  const opened = await page.evaluate(() => window.__opened.length);
+  console.log(`${opened === 1 ? '✓' : '✗'} /accelerator/  after moving between pages, a click opens the admin ${opened} time(s)`);
+  if (opened !== 1) failures += 1;
+
   await browser.close();
   if (failures) {
     console.log(`\n${failures} problem(s).`);
@@ -112,6 +133,11 @@ async function main() {
 async function open(page, url) {
   // Not `networkidle`: the contact page's Turnstile widget keeps the network busy.
   await page.goto(url, { waitUntil: 'load' });
+  return settle(page);
+}
+
+/** Waits as `open` does, for a page already loading. */
+async function settle(page) {
   const pending = () =>
     [...document.querySelectorAll('astro-island')].filter((island) =>
       island.getAttribute('component-export') === 'InlinePortableTextEditor'
