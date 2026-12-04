@@ -9,6 +9,10 @@
  *   `EMDASH_TOKEN`, as the EmDash CLI reads it, and any extra headers the
  *   site needs in `EMDASH_HEADERS` ("Name: Value", one per line), as the CLI
  *   reads them (https://docs.emdashcms.com/deployment/schema-evolution/#change-the-schema-from-the-cli).
+ * - A deployed site reached through something that already authenticates
+ *   the requests (a proxy that adds the credentials): neither, as long as
+ *   `/_emdash/api/auth/me` answers with a signed-in user. Node's own fetch
+ *   uses HTTPS_PROXY only with NODE_USE_ENV_PROXY=1.
  */
 
 /** Finishes setup if needed and returns the session cookies as `name=value` pairs. Local only. */
@@ -42,10 +46,11 @@ export async function connect(base) {
     return caller(base, { ...extra, Authorization: `Bearer ${token}` });
   }
   const { hostname } = new URL(base);
-  if (hostname !== 'localhost' && hostname !== '127.0.0.1') {
-    throw new Error(`Set EMDASH_TOKEN to an API token for ${base} (Settings > API Tokens).`);
-  }
-  return api(base, await signIn(base));
+  if (hostname === 'localhost' || hostname === '127.0.0.1') return api(base, await signIn(base));
+  const call = caller(base, {});
+  const me = await call('GET', '/_emdash/api/auth/me').catch(() => null);
+  if (!me?.id) throw new Error(`Set EMDASH_TOKEN to an API token for ${base} (Settings > API Tokens).`);
+  return call;
 }
 
 function caller(base, auth) {

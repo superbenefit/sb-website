@@ -10,7 +10,7 @@
  * editor saves only top-level fields from the page, so these are edited in
  * place. A page not yet moved by scripts/migrate/hero-to-page-fields.mjs
  * still has a `hero` block in its sections; until then that block is its
- * hero. A page with neither shows its name as the heading.
+ * hero. With no heading the hero shows the page's name.
  *
  * Colours stay in the templates. A section's own colour comes from its type
  * (and, for a text section, its Background setting); a hero takes the colour
@@ -154,7 +154,14 @@ export async function getPageSections(
   const tone = heroTone(options.hero);
   const place: Place = { before: null, bands: false, tone, after: null, hero: options.hero, heroArt: options.heroArt ?? false, edit };
   let hero: Hero;
-  if (data && HERO_FIELDS.some((field) => data[field])) {
+  if (legacy) {
+    // Not moved yet: the hero section, edited in the admin. It wins over the
+    // fields while it exists: a database set up before the move may hold old,
+    // unrelated values in fields of the same names (staging's `eyebrow` and
+    // `intro`), which the migration overwrites when it removes the section.
+    const ref = blockRefs(edit, 'layout', legacy._key);
+    hero = { ...legacy, heading: legacy.heading || name, ref: (field) => ref(...(field ? [field] : [])), place };
+  } else if (data) {
     // The page's own fields, edited in place; an empty heading shows the page name.
     hero = {
       ...Object.fromEntries(HERO_FIELDS.map((field) => [field, data[field]])),
@@ -162,13 +169,9 @@ export async function getPageSections(
       ref: (field) => (field === 'heading' && !data.heading ? fieldRef(edit, 'title') : field ? fieldRef(edit, field) : {}),
       place,
     };
-  } else if (legacy) {
-    // Not moved yet: the hero section, edited in the admin.
-    const ref = blockRefs(edit, 'layout', legacy._key);
-    hero = { ...legacy, heading: legacy.heading || name, ref: (field) => ref(...(field ? [field] : [])), place };
   } else {
-    // No hero yet: the page name, whose field is the title.
-    hero = { heading: name, ref: (field) => (field === 'heading' ? fieldRef(edit, 'title') : {}), place };
+    // No entry: the fallback name, with nothing to edit.
+    hero = { heading: name, ref: () => ({}), place };
   }
 
   // A `hero` block is retired once the page is moved; it is never a section.
