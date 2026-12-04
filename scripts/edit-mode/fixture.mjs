@@ -16,7 +16,7 @@
  * Entries that already exist (same slug) are updated and published again.
  */
 import { readFile } from 'node:fs/promises';
-import { signIn, api } from './session.mjs';
+import { signIn, api } from '../lib/emdash-api.mjs';
 
 const BASE = process.argv[2] ?? 'http://localhost:4321';
 const m = (collection, slug, path) => `[[${collection}/${slug}:${path}]]`;
@@ -26,11 +26,15 @@ const pt = (key, text) => [
   { _type: 'block', _key: key, style: 'normal', markDefs: [], children: [{ _type: 'span', _key: `${key}s`, text, marks: [] }] },
 ];
 
-/** A `pages` entry: page fields, then its sections; each block's text names its own path. */
+/** A `pages` entry: its hero fields (`true` for a marked text), then its sections; each block's text names its own path. */
 function page(slug, title, fields, blocks) {
   const p = (path) => m('pages', slug, path);
-  const data = { title };
-  for (const field of fields) data[field] = `${title} ${field} ${p(field)}`;
+  // The title shows only where the hero has no heading.
+  const data = { title: `${title} ${p('title')}` };
+  for (const field of HERO_FIELDS) {
+    const value = fields[field] ?? null;
+    data[field] = value === true ? `${title} ${field} ${p(field)}` : value;
+  }
   data.layout = blocks.map(([key, type, extra = {}]) => {
     const block = { _type: type, _version: 1, _key: key };
     for (const [field, value] of Object.entries(extra)) {
@@ -49,6 +53,8 @@ function page(slug, title, fields, blocks) {
 }
 
 const HERO = { eyebrow: true, heading: true, intro: true, button_label: true, button_url: '/contact/', second_button_label: true, second_button_url: '/about/' };
+const HERO_FIELDS = ['eyebrow', 'heading', 'intro', 'button_label', 'button_url', 'second_button_label', 'second_button_url'];
+const SHORT_HERO = { eyebrow: true, heading: true, intro: true };
 
 async function main() {
   const session = await signIn(BASE);
@@ -136,32 +142,28 @@ async function main() {
   const named = (sub) => [0, 1].map((i) => ({ title: `Name ${i} ${sub(`${i}.title`)}`, summary: `Line ${i} ${sub(`${i}.summary`)}`, detail: `Detail ${i} ${sub(`${i}.detail`)}` }));
   const link = { link_label: true, link_url: '/about/' };
   const pages = [
-    page('home', 'Home', [], [
-      ['h', 'hero', HERO],
+    page('home', 'Home', HERO, [
       ['t', 'text_section', { section_label: true, heading: true, body: 'pt', ...link, background: 'Cream' }],
       ['o1', 'offer_panel', { eyebrow: true, heading: true, text: true, items, cost: true, button_label: true, button_url: '/services/' }],
       ['o2', 'offer_panel', { eyebrow: true, heading: true, text: true, items, cost: true, button_label: true, button_url: '/accelerator/' }],
       ['ps', 'project_showcase', { heading: true, ...link, link_url: '/projects/' }],
       ['lu', 'latest_updates', { heading: true, ...link, link_url: '/updates/', empty_heading: true, empty_text: true }],
     ]),
-    page('about', 'About', [], [
-      ['h', 'hero', HERO],
+    page('about', 'About', HERO, [
       ['t', 'text_section', { section_label: true, heading: true, body: 'pt', ...link, background: 'Charcoal' }],
       ['il', 'item_list', { heading: true, note: true, items: named }],
     ]),
-    page('accelerator', 'Accelerator', [], [
-      ['h', 'hero', HERO],
+    page('accelerator', 'Accelerator', HERO, [
       ['sl', 'support_list', { heading: true, note: true }],
       ['t', 'text_section', { section_label: true, heading: true, body: 'pt' }],
     ]),
-    page('services', 'Services', [], [
-      ['h', 'hero', HERO],
+    page('services', 'Services', HERO, [
       ['svl', 'service_list', { heading: true }],
     ]),
-    page('projects', 'Projects', [], [['h', 'hero', { eyebrow: true, heading: true, intro: true }]]),
-    page('updates', 'Updates', [], [['h', 'hero', { eyebrow: true, heading: true, intro: true }]]),
-    page('contact', 'Contact', [], [
-      ['h', 'hero', { eyebrow: true, heading: true, intro: true }],
+    page('projects', 'Projects', SHORT_HERO, []),
+    // No heading: the hero shows the page name, edited as the title.
+    page('updates', 'Updates', { eyebrow: true, intro: true }, []),
+    page('contact', 'Contact', SHORT_HERO, [
       ['cf', 'contact_form', { heading: true, body: 'pt', ...link }],
     ]),
   ];

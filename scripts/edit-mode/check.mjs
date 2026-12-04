@@ -29,7 +29,7 @@
  * Exits 1 and lists what is missing when any check fails.
  */
 import { chromium } from 'playwright-core';
-import { signIn, api } from './session.mjs';
+import { signIn, api } from '../lib/emdash-api.mjs';
 
 const BASE = process.argv[2] ?? 'http://localhost:4321';
 const ROUTES = ['/', '/about/', '/accelerator/', '/services/', '/projects/', '/projects/alpha/', '/updates/', '/updates/first/', '/contact/'];
@@ -102,20 +102,44 @@ async function main() {
 }
 
 /**
- * Loads a page and waits for its islands (the client-only inline editors) to
- * hydrate: Astro removes an island's `ssr` attribute once it has. Returns the
- * number that had not after 30 seconds; their values would be missing from
- * the page, so they count as problems.
+ * Loads a page and waits for its islands to load: each inline editor island
+ * (EmDash's InlinePortableTextEditor) holds a mounted editor, every other
+ * island has hydrated (Astro removes its `ssr` attribute), and then the page
+ * has not changed for half a second, since an editor fills in its text after
+ * it mounts. Returns the number of islands not loaded after 30 seconds; their
+ * values would be missing from the page, so they count as problems.
  */
 async function open(page, url) {
   // Not `networkidle`: the contact page's Turnstile widget keeps the network busy.
   await page.goto(url, { waitUntil: 'load' });
+  const pending = () =>
+    [...document.querySelectorAll('astro-island')].filter((island) =>
+      island.getAttribute('component-export') === 'InlinePortableTextEditor'
+        ? !island.querySelector('.emdash-inline-editor')
+        : island.hasAttribute('ssr'),
+    ).length;
   try {
-    await page.waitForFunction(() => !document.querySelector('astro-island[ssr]'), null, { timeout: 30_000 });
+    await page.waitForFunction(`(${pending})() === 0`, null, { timeout: 30_000 });
   } catch {
     // Reported by the caller.
   }
-  return page.evaluate(() => document.querySelectorAll('astro-island[ssr]').length);
+  await page.evaluate(
+    () =>
+      new Promise((resolve) => {
+        let timer = setTimeout(done, 500);
+        const observer = new MutationObserver(() => {
+          clearTimeout(timer);
+          timer = setTimeout(done, 500);
+        });
+        function done() {
+          observer.disconnect();
+          resolve();
+        }
+        observer.observe(document.body, { subtree: true, childList: true, characterData: true });
+        setTimeout(done, 10_000);
+      }),
+  );
+  return page.evaluate(pending);
 }
 
 /** Runs in the page. */

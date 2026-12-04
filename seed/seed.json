@@ -18,7 +18,7 @@
     {
       "slug": "hero",
       "label": "Hero",
-      "description": "The opening of a page: its heading, a short introduction and up to two buttons.",
+      "description": "Retired: a page's opening is now its own fields (heading, introduction, buttons). Kept so that older content still opens.",
       "icon": "flag-banner",
       "category": "Page sections",
       "currentVersion": 1,
@@ -400,12 +400,46 @@
           "required": true
         },
         {
+          "slug": "eyebrow",
+          "label": "Small line above the heading",
+          "type": "string"
+        },
+        {
+          "slug": "heading",
+          "label": "Heading",
+          "type": "string"
+        },
+        {
+          "slug": "intro",
+          "label": "Introduction",
+          "type": "text"
+        },
+        {
+          "slug": "button_label",
+          "label": "Button text",
+          "type": "string"
+        },
+        {
+          "slug": "button_url",
+          "label": "Button link",
+          "type": "string"
+        },
+        {
+          "slug": "second_button_label",
+          "label": "Second button text",
+          "type": "string"
+        },
+        {
+          "slug": "second_button_url",
+          "label": "Second button link",
+          "type": "string"
+        },
+        {
           "slug": "layout",
           "label": "Sections",
           "type": "blocks",
           "validation": {
             "allowedTypes": [
-              "hero",
               "text_section",
               "offer_panel",
               "project_showcase",
@@ -415,11 +449,14 @@
               "service_list",
               "contact_form"
             ],
-            "maxItems": 12
+            "maxItems": 12,
+            "retiredTypes": [
+              "hero"
+            ]
           }
         }
       ],
-      "description": "The fixed pages of the site. Each page is a list of sections, shown in order.",
+      "description": "The fixed pages of the site. Each page opens with its hero (the heading, introduction and buttons), then a list of sections, shown in order.",
       "icon": "files",
       "sortOrder": 1,
       "titleField": "title"

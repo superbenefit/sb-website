@@ -10,11 +10,10 @@
 import BaseLayout from '../layouts/BaseLayout.astro';
 import PageSections from '../components/blocks/PageSections.astro';
 import { getPageSections } from '../utils/sections';
-import { blockRefs } from '../utils/edit';
 
 const page = await getPageSections('about', { hero: 'black', fallback: 'About', heroArt: true });
 if (Astro.cache?.enabled && page.cacheHint) Astro.cache.set(page.cacheHint);
-const button = page.hero?.button_label && page.hero.button_url ? page.hero : undefined;
+const button = page.hero.button_label && page.hero.button_url ? page.hero : undefined;
 ---
 
 <BaseLayout
@@ -24,8 +23,8 @@ const button = page.hero?.button_label && page.hero.button_url ? page.hero : und
   collection="pages"
   bandFrom={page.lastTone}
   bandLabel={button?.button_label ?? undefined}
-  bandLabelRef={button ? blockRefs(page.entry?.edit, 'layout', button._key)('button_label') : undefined}
+  bandLabelRef={button?.ref('button_label')}
   bandHref={button?.button_url ?? undefined}
 >
-  <PageSections sections={page.sections} />
+  <PageSections page={page} />
 </BaseLayout>

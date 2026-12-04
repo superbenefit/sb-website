@@ -75,7 +75,7 @@ const older = page < totalPages ? pageHref(page + 1) : null;
   noindex={narrowed || query.sort === 'oldest'}
   bandFrom="cream"
 >
-  <PageSections sections={pageEntry.sections} />
+  <PageSections page={pageEntry} />
   <SectionDivider from={pageEntry.lastTone} to="cream" bands={pageEntry.lastBands} />
   <section class="sec sec--feed">
     <div class="wrap">

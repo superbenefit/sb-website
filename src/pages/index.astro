@@ -26,5 +26,5 @@ const pageTitle = 'Make Better Faster';
 ---
 
 <BaseLayout title={pageTitle} description={page.description} seo={page.entry ?? undefined} collection="pages" siteFirst bandFrom={page.lastTone}>
-  <PageSections sections={page.sections} />
+  <PageSections page={page} />
 </BaseLayout>
