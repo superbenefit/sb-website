@@ -3,7 +3,7 @@
  * Services: one Service section per service, and services placed one after
  * another render as one list (src/utils/sections.ts, GROUPED), under the
  * first one's "Heading above the services". Each shows who it is for, what
- * you get, its terms and its details, built to the services list in
+ * we provide, its terms and its details, built to the services list in
  * docs/relaunch/mockups/pages/services.html.
  *
  * A service is a section of the Services page, not an entry of its own
@@ -69,7 +69,7 @@ const head = blockRefs(place.edit, 'layout', value._key);
               <Ledger
                 rows={[
                   { label: 'Who it is for', text: service.audience, ref: ref('audience') },
-                  { label: 'What you get', items: (service.deliverables ?? []).map((row, index) => ({ text: row.item, ref: ref('deliverables', index, 'item') })) },
+                  { label: 'We provide', items: (service.deliverables ?? []).map((row, index) => ({ text: row.item, ref: ref('deliverables', index, 'item') })) },
                   { label: 'Terms', text: service.service_terms, ref: ref('service_terms') },
                 ]}
               />

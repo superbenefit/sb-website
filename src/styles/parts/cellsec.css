@@ -1,0 +1,141 @@
+/* The home page's cells section (src/components/blocks/CellShowcase.astro):
+   .cellsec, its numbered points, and the moving row of cell logos, .marquee
+   and .cellmark. Not in the mockups; it uses their type, rules and colours. */
+
+.cellsec  {
+    overflow: hidden;
+}
+.cellsec__grid  {
+    display: grid;
+    gap: var(--space-xl-half);
+}
+.cellsec__intro  {
+    font-size: var(--text-lg);
+    line-height: 1.55;
+    max-width: 40ch;
+    margin-top: var(--space-md);
+}
+.cellsec__lead .more  {
+    margin-top: var(--space-lg);
+}
+.cellsec__points  {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    border-bottom: 2px solid rgba(237, 221, 200, 0.3);
+}
+.cellsec__points li  {
+    display: grid;
+    grid-template-columns: 2.5rem minmax(0px, 1fr);
+    gap: var(--space-md);
+    padding-block: 1.1rem;
+    border-top: 2px solid rgba(237, 221, 200, 0.3);
+}
+.cellsec__num  {
+    color: var(--color-orange);
+    padding-top: 0.35em;
+}
+.cellsec__points h3  {
+    font-size: var(--text-xl);
+}
+.cellsec__points p  {
+    margin-top: var(--space-xs);
+    opacity: 0.85;
+    max-width: 52ch;
+}
+@media (min-width: 900px)  {
+  .cellsec__grid  {
+      grid-template-columns: minmax(0px, 5fr) minmax(0px, 6fr);
+      gap: var(--space-xl);
+      align-items: start;
+  }
+}
+
+/* The moving row. Each copy (.marquee__set) ends with the same gap that
+   separates its items, so moving the track by half its width lines the second
+   copy up exactly where the first began. */
+.marquee  {
+    margin-top: var(--space-xl-half);
+    padding-block: var(--space-lg);
+    border-block: 2px solid rgba(237, 221, 200, 0.3);
+    -webkit-mask-image: linear-gradient(90deg, transparent, #000 6%, #000 94%, transparent);
+    mask-image: linear-gradient(90deg, transparent, #000 6%, #000 94%, transparent);
+}
+.marquee__track  {
+    display: flex;
+    width: max-content;
+}
+.marquee__set  {
+    display: flex;
+    align-items: center;
+    gap: var(--space-xl);
+    padding-inline-end: var(--space-xl);
+    margin: 0;
+    list-style: none;
+}
+.cellmark  {
+    display: flex;
+    align-items: center;
+    gap: var(--space-md);
+    color: inherit;
+    text-decoration: none;
+}
+.cellmark .logo-slot  {
+    width: 3.5rem;
+    height: 3.5rem;
+    flex: none;
+    overflow: hidden;
+    border-color: var(--color-cream);
+}
+.cellmark .logo-slot.logo-slot--initial  {
+    background: var(--color-cream);
+    color: var(--color-charcoal);
+    font-size: 1.6rem;
+}
+.cellmark__name  {
+    font-family: var(--font-serif);
+    font-weight: 700;
+    font-size: var(--text-xl);
+    white-space: nowrap;
+}
+.cellmark:hover .cellmark__name  {
+    text-decoration: underline;
+    text-decoration-color: var(--color-orange);
+    text-underline-offset: 0.2em;
+}
+@media (prefers-reduced-motion: no-preference)  {
+  .marquee__track  {
+      animation: marquee var(--marquee-s, 40s) linear infinite;
+  }
+  .marquee:hover .marquee__track,
+  .marquee:focus-within .marquee__track  {
+      animation-play-state: paused;
+  }
+}
+@keyframes marquee  {
+  to  {
+      transform: translateX(-50%);
+  }
+}
+/* Still: each cell once, wrapped, inside the page width. */
+@media (prefers-reduced-motion: reduce)  {
+  .marquee  {
+      -webkit-mask-image: none;
+      mask-image: none;
+  }
+  .marquee__track  {
+      width: auto;
+      max-width: var(--max-width);
+      margin-inline: auto;
+      padding-inline: var(--space-lg);
+  }
+  .marquee__set  {
+      flex-wrap: wrap;
+      gap: var(--space-lg) var(--space-xl);
+      padding-inline-end: 0;
+  }
+  .marquee__set[aria-hidden],
+  .marquee__repeat  {
+      display: none;
+  }
+}

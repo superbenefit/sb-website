@@ -93,7 +93,7 @@
       grid-template-columns: 1fr 1fr;
   }
   .door  {
-      padding-block: 3.5rem 4.5rem;
+      padding-block: 2.5rem 4rem;
   }
   .door--teams .door__in  {
       margin-inline-start: auto;
