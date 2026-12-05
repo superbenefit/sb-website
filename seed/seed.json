@@ -655,7 +655,7 @@
       "items": [
         {
           "type": "custom",
-          "label": "Cells",
+          "label": "Accelerator",
           "url": "/cells/"
         },
         {
@@ -686,7 +686,7 @@
       "items": [
         {
           "type": "custom",
-          "label": "Cells",
+          "label": "Accelerator",
           "url": "/cells/"
         },
         {

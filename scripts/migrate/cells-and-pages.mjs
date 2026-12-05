@@ -317,7 +317,8 @@ async function migrateMenus() {
       const notes = [];
       const next = rewrite(url, notes);
       if (next === url) continue;
-      const label = item.label === 'Accelerator' || item.label === 'Projects' ? 'Cells' : item.label;
+      // The menu link keeps the name "Accelerator" (the owner's choice, issue #104).
+      const label = item.label === 'Projects' ? 'Accelerator' : item.label;
       say(`menu ${name}: "${item.label}" (${url}) to "${label}" (${next})`);
       if (APPLY) await call('PUT', `/_emdash/api/menus/${name}/items/${item.id}`, { label, customUrl: next });
     }
