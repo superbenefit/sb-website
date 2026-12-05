@@ -16,6 +16,7 @@
  */
 import type { ImageValue } from 'emdash';
 import { Image } from 'emdash/ui';
+import type { EditAttrs } from '../utils/edit';
 import '../styles/parts/slot.css';
 
 interface Props {
@@ -30,9 +31,15 @@ interface Props {
   sizes?: string;
   /** Load at once (an image above the fold). */
   priority?: boolean;
+  /**
+   * Visual editing ref for the image field (src/utils/edit.ts): a click in edit
+   * mode opens EmDash's image popover, on the placeholder too, so an empty
+   * image can be added from the page.
+   */
+  editRef?: EditAttrs;
 }
 
-const { image, kind = 'slot', label, initial, class: className, sizes, priority } = Astro.props;
+const { image, kind = 'slot', label, initial, class: className, sizes, priority, editRef = {} } = Astro.props;
 const hasImage = Boolean(image);
 const placeholder = label ?? (kind === 'logo' ? 'Logo' : 'Cover image, 16:9');
 const name = kind === 'logo' ? 'Project logo' : 'Cover image';
@@ -46,16 +53,16 @@ const imageProps = {
 
 {kind === 'logo' ? (
   hasImage ? (
-    <span class:list={['logo-slot', 'has-image', className]}><Image image={image} {...imageProps} /></span>
+    <span class:list={['logo-slot', 'has-image', className]} {...editRef}><Image image={image} {...imageProps} /></span>
   ) : initial ? (
-    <span class:list={['logo-slot', 'logo-slot--initial', className]} aria-hidden="true">{initial}</span>
+    <span class:list={['logo-slot', 'logo-slot--initial', className]} aria-hidden="true" {...editRef}>{initial}</span>
   ) : (
-    <span class:list={['logo-slot', className]} role="img" aria-label={name}>{placeholder}</span>
+    <span class:list={['logo-slot', className]} role="img" aria-label={name} {...editRef}>{placeholder}</span>
   )
 ) : hasImage ? (
-  <div class:list={['slot', 'has-image', className]}><Image image={image} {...imageProps} /></div>
+  <div class:list={['slot', 'has-image', className]} {...editRef}><Image image={image} {...imageProps} /></div>
 ) : (
-  <div class:list={['slot', 'caps', className]} role="img" aria-label={name}>{placeholder}</div>
+  <div class:list={['slot', 'caps', className]} role="img" aria-label={name} {...editRef}>{placeholder}</div>
 )}
 
 <style>

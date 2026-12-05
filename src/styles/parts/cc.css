@@ -97,6 +97,14 @@
   inset: 0px;
 }
 
+/* In EmDash's edit mode the name carries a visual editing ref (it has none
+   otherwise): the card's parts are then edited one by one, so the link stops
+   covering the card (issue #102). */
+.cc h2 a[data-emdash-ref]::after,
+.cc h3 a[data-emdash-ref]::after {
+  content: none;
+}
+
 .cc p.sum {
   font-size: var(--text-sm);
   line-height: 1.55;

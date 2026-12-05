@@ -1,15 +1,14 @@
 ---
 /**
- * Renders a page's sections in the order the editor set, with EmDash's
- * <Blocks> (https://docs.emdashcms.com/guides/blocks/#render-the-composition).
+ * Renders a page: its hero, then its sections in the order the editor set,
+ * with EmDash's <Blocks> (https://docs.emdashcms.com/guides/blocks/#render-the-composition).
  * One component per block type in seed/seed.json; a new block type needs a
  * component here before it is allowed on the `pages` Sections field.
  */
 import { Blocks, defineBlockComponents } from 'emdash/ui';
-import type { PageLayoutBlock } from '../../../emdash-env';
-import type { Placed } from '../../utils/sections';
+import type { PageSections, SectionBlock } from '../../utils/sections';
+import Hero from '../Hero.astro';
 import ContactForm from './ContactForm.astro';
-import Hero from './Hero.astro';
 import ItemList from './ItemList.astro';
 import LatestUpdates from './LatestUpdates.astro';
 import OfferPanel from './OfferPanel.astro';
@@ -19,12 +18,11 @@ import SupportList from './SupportList.astro';
 import TextSection from './TextSection.astro';
 
 interface Props {
-  sections: Placed[];
+  page: PageSections;
 }
 
-const { sections } = Astro.props;
-const components = defineBlockComponents<PageLayoutBlock>({
-  hero: Hero,
+const { page } = Astro.props;
+const components = defineBlockComponents<SectionBlock>({
   text_section: TextSection,
   offer_panel: OfferPanel,
   project_showcase: ProjectShowcase,
@@ -36,4 +34,5 @@ const components = defineBlockComponents<PageLayoutBlock>({
 });
 ---
 
-<Blocks value={sections} components={components} />
+<Hero hero={page.hero} />
+<Blocks value={page.sections} components={components} />

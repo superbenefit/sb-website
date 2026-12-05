@@ -1,0 +1,76 @@
+---
+/**
+ * A page's hero: its opening, from the page's hero fields (src/utils/sections.ts,
+ * getPageSections). The home page has its own large hero (home.css); every
+ * other page uses PageHero in the colour its route sets. Buttons appear only
+ * when both their text and link are filled in.
+ *
+ * Visual editing (src/utils/edit.ts): `hero.ref(field)` is the field's ref,
+ * so each value is edited in place on the page.
+ */
+import { Image } from 'astro:assets';
+import { sanitizeHref } from 'emdash';
+import type { Hero } from '../utils/sections';
+import Button from './Button.astro';
+import PageHero from './PageHero.astro';
+import SectionDivider from './blocks/SectionDivider.astro';
+import logo from '../assets/sb-logo.png';
+
+interface Props {
+  hero: Hero;
+}
+
+const { hero } = Astro.props;
+const { place, ref } = hero;
+const buttons = [
+  { label: hero.button_label, href: hero.button_url, ref: ref('button_label') },
+  { label: hero.second_button_label, href: hero.second_button_url, ref: ref('second_button_label') },
+].filter((button): button is { label: string; href: string; ref: typeof button.ref } => Boolean(button.label && button.href));
+const [first, second] = buttons;
+const dark = place.hero === 'black' || place.hero === 'charcoal' || place.hero === 'red';
+const refs = { title: ref('heading'), intro: ref('intro'), kicker: ref('eyebrow'), section: ref() };
+const kicker = hero.eyebrow ?? undefined;
+const intro = hero.intro ?? undefined;
+// One branch per set of slots: PageHero lays out by which slots it is given,
+// and a slot counts as given even when its content renders nothing.
+---
+
+<SectionDivider from={place.before} to={place.tone} bands={place.bands} />
+{place.hero === 'home' ? (
+  <section class="hero on-ink" {...refs.section}>
+    <div class="wrap hero__grid">
+      <div>
+        {kicker && <p class="hero__kicker" {...refs.kicker}>{kicker}</p>}
+        <h1 class="display" {...refs.title}>{hero.heading}</h1>
+        {intro && <p class="hero__intro" {...refs.intro}>{intro}</p>}
+        {first && (
+          <div class="hero__actions">
+            <Button href={sanitizeHref(first.href)} variant="accent" arrow labelRef={first.ref}>{first.label}</Button>
+            {second && <Button href={sanitizeHref(second.href)} variant="line" labelRef={second.ref}>{second.label}</Button>}
+          </div>
+        )}
+      </div>
+    </div>
+  </section>
+) : first && place.heroArt ? (
+  <PageHero title={hero.heading} kicker={kicker} intro={intro} variant={place.hero} refs={refs}>
+    <Fragment slot="actions">
+      <Button href={sanitizeHref(first.href)} variant={dark ? 'accent' : 'ink'} arrow labelRef={first.ref}>{first.label}</Button>
+      {second && <Button href={sanitizeHref(second.href)} variant="line" labelRef={second.ref}>{second.label}</Button>}
+    </Fragment>
+    <Image slot="art" class="ph__art" src={logo} alt="SuperBenefit" width={720} sizes="(min-width: 900px) 360px, 280px" />
+  </PageHero>
+) : first ? (
+  <PageHero title={hero.heading} kicker={kicker} intro={intro} variant={place.hero} refs={refs}>
+    <Fragment slot="actions">
+      <Button href={sanitizeHref(first.href)} variant={dark ? 'accent' : 'ink'} arrow labelRef={first.ref}>{first.label}</Button>
+      {second && <Button href={sanitizeHref(second.href)} variant="line" labelRef={second.ref}>{second.label}</Button>}
+    </Fragment>
+  </PageHero>
+) : place.heroArt ? (
+  <PageHero title={hero.heading} kicker={kicker} intro={intro} variant={place.hero} refs={refs}>
+    <Image slot="art" class="ph__art" src={logo} alt="SuperBenefit" width={720} sizes="(min-width: 900px) 360px, 280px" />
+  </PageHero>
+) : (
+  <PageHero title={hero.heading} kicker={kicker} intro={intro} variant={place.hero} refs={refs} />
+)}

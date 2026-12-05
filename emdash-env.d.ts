@@ -5,21 +5,6 @@
 
 import type { BylineSummary, ContentBylineCredit, TaxonomyTerm, PortableTextBlock, ReferencePage } from "emdash";
 
-export interface PageLayoutHeroV1Block {
-  _type: "hero";
-  _version: 1;
-  _key: string;
-  "eyebrow"?: string | null;
-  "heading": string;
-  "intro"?: string | null;
-  "button_label"?: string | null;
-  "button_url"?: string | null;
-  "second_button_label"?: string | null;
-  "second_button_url"?: string | null;
-}
-
-export type PageLayoutHeroBlock = PageLayoutHeroV1Block;
-
 export interface PageLayoutTextSectionV1Block {
   _type: "text_section";
   _version: 1;
@@ -115,13 +100,35 @@ export interface PageLayoutContactFormV1Block {
 
 export type PageLayoutContactFormBlock = PageLayoutContactFormV1Block;
 
-export type PageLayoutBlock = PageLayoutHeroBlock | PageLayoutTextSectionBlock | PageLayoutOfferPanelBlock | PageLayoutProjectShowcaseBlock | PageLayoutLatestUpdatesBlock | PageLayoutItemListBlock | PageLayoutSupportListBlock | PageLayoutServiceListBlock | PageLayoutContactFormBlock;
+export interface PageLayoutHeroV1Block {
+  _type: "hero";
+  _version: 1;
+  _key: string;
+  "eyebrow"?: string | null;
+  "heading": string;
+  "intro"?: string | null;
+  "button_label"?: string | null;
+  "button_url"?: string | null;
+  "second_button_label"?: string | null;
+  "second_button_url"?: string | null;
+}
+
+export type PageLayoutHeroBlock = PageLayoutHeroV1Block;
+
+export type PageLayoutBlock = PageLayoutTextSectionBlock | PageLayoutOfferPanelBlock | PageLayoutProjectShowcaseBlock | PageLayoutLatestUpdatesBlock | PageLayoutItemListBlock | PageLayoutSupportListBlock | PageLayoutServiceListBlock | PageLayoutContactFormBlock | PageLayoutHeroBlock;
 
 export interface Page {
   id: string;
   slug: string | null;
   status: string;
   title: string;
+  eyebrow?: string;
+  heading?: string;
+  intro?: string;
+  button_label?: string;
+  button_url?: string;
+  second_button_label?: string;
+  second_button_url?: string;
   layout?: PageLayoutBlock[];
   createdAt: Date;
   updatedAt: Date;

@@ -13,6 +13,7 @@ import { sanitizeHref } from 'emdash';
 import type { BlockComponentProps } from 'emdash/ui';
 import type { PageLayoutContactFormBlock } from '../../../emdash-env';
 import type { Placed } from '../../utils/sections';
+import { blockRefs } from '../../utils/edit';
 import RichText from '../rich-text/RichText.astro';
 import SectionDivider from './SectionDivider.astro';
 import '../../styles/parts/sec.css';
@@ -29,17 +30,18 @@ const place = (value as Placed<PageLayoutContactFormBlock>).__place;
 const siteKey =
   import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || '0x4AAAAAADtinm8-q80lFVL-';
 const link = value.link_label && value.link_url ? { label: value.link_label, href: sanitizeHref(value.link_url) } : null;
+const ref = blockRefs(place.edit, 'layout', value._key);
 const hasAside = Boolean(value.heading || value.body?.length || link);
 ---
 
 <SectionDivider from={place.before} to={place.tone} bands={place.bands} />
-<section class="sec">
+<section class="sec" {...ref()}>
   <div class="wrap contact">
     {hasAside && (
       <aside class="contact__aside">
-        {value.heading && <h2 class="display">{value.heading}</h2>}
-        <RichText value={value.body ?? undefined} inherit />
-        {link && <a class="more" href={link.href}>{link.label}</a>}
+        {value.heading && <h2 class="display" {...ref('heading')}>{value.heading}</h2>}
+        <RichText value={value.body ?? undefined} inherit editRef={ref('body')} />
+        {link && <a class="more" href={link.href} {...ref('link_label')}>{link.label}</a>}
       </aside>
     )}
 

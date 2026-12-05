@@ -25,7 +25,8 @@
  * are; the updates section is left out when no update names the project
  * (the mockups show neither case).
  */
-import { getEmDashEntry } from 'emdash';
+import { decodeSlug, getEmDashEntry } from 'emdash';
+import { fieldRef } from '../../utils/edit';
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import JsonLd from '../../components/JsonLd.astro';
 import PageHero from '../../components/PageHero.astro';
@@ -41,10 +42,11 @@ import '../../styles/parts/more.css';
 
 /** How many updates the section shows: one row of the mockup's grid. */
 const UPDATES_SHOWN = 3;
-const slug = Astro.params.slug?.replace(/\/+$/, '');
-const { entry: project, cacheHint } = slug
+const slug = decodeSlug(Astro.params.slug);
+const { entry: project, cacheHint, error } = slug
   ? await getEmDashEntry('projects', slug, { references: { updates: { limit: 100 } } })
-  : { entry: null, cacheHint: undefined };
+  : { entry: null, cacheHint: undefined, error: undefined };
+if (error) throw error;
 if (!project) {
   return Astro.rewrite('/404');
 }
@@ -54,19 +56,21 @@ const stamp = (date: Date | null | undefined) => date?.getTime() ?? 0;
 const updates: EntryItem[] = [...(project.references?.updates.entries ?? [])]
   .sort((a, b) => stamp(b.data.publishedAt ?? b.data.createdAt) - stamp(a.data.publishedAt ?? a.data.createdAt))
   .slice(0, UPDATES_SHOWN)
-  .map(({ id, data }) => ({
+  .map(({ id, data, edit }) => ({
     href: `/updates/${data.slug ?? id}/`,
     title: data.title,
     date: data.publishedAt ?? data.createdAt,
     excerpt: data.excerpt ?? undefined,
     cover: data.cover,
+    edit,
   }));
 
 const { title, summary, project_status, location, logo, cover, body, partner, website } = project.data;
 const hasFacts = Boolean(partner || website);
+const ref = (field: string) => fieldRef(project.edit, field);
 ---
 
-<BaseLayout title={title} description={summary} seo={project} bandFrom={updates.length > 0 ? 'green' : 'cream'}>
+<BaseLayout title={title} description={summary} seo={project} collection="projects" bandFrom={updates.length > 0 ? 'green' : 'cream'}>
   {/* schema.org Project (https://schema.org/Project): the fields an editor fills on the project. */}
   <JsonLd
     build={(site) => ({
@@ -78,11 +82,11 @@ const hasFacts = Boolean(partner || website);
       location: location ? { '@type': 'Place', name: location } : undefined,
     })}
   />
-  <PageHero title={title} intro={summary} variant="red" compact>
+  <PageHero title={title} intro={summary} variant="red" compact refs={{ title: ref('title'), intro: ref('summary'), section: project.edit }}>
     <Fragment slot="meta">
-      {logo && <ImageSlot image={logo} kind="logo" sizes="72px" priority />}
+      {logo && <ImageSlot image={logo} kind="logo" sizes="72px" priority editRef={ref('logo')} />}
       <StatusBadge status={project_status} />
-      {location && <span class="caps">{location}</span>}
+      {location && <span class="caps" {...ref('location')}>{location}</span>}
     </Fragment>
   </PageHero>
   <WaveDivider bg="red" fill="cream" />
@@ -91,17 +95,17 @@ const hasFacts = Boolean(partner || website);
       <div>
         {cover && (
           <div class="pd__cover">
-            <ImageSlot image={cover} sizes="(min-width: 1200px) 736px, (min-width: 900px) 64vw, 100vw" priority />
+            <ImageSlot image={cover} sizes="(min-width: 1200px) 736px, (min-width: 900px) 64vw, 100vw" priority editRef={ref('cover')} />
           </div>
         )}
-        <RichText value={body} />
+        <RichText value={body} editRef={ref('body')} />
       </div>
       {hasFacts && (
         <aside class="pd__aside">
           <Ledger
             rows={[
-              { label: 'Partner', text: partner ?? '' },
-              { label: 'Website', link: website ? { href: website, label: 'Visit the website' } : null },
+              { label: 'Partner', text: partner ?? '', ref: ref('partner') },
+              { label: 'Website', link: website ? { href: website, label: 'Visit the website' } : null, ref: ref('website') },
             ]}
           />
         </aside>

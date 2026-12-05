@@ -9,6 +9,7 @@ import { getEmDashCollection } from 'emdash';
 import type { BlockComponentProps } from 'emdash/ui';
 import type { PageLayoutServiceListBlock } from '../../../emdash-env';
 import type { Placed } from '../../utils/sections';
+import { blockRefs, fieldRef } from '../../utils/edit';
 import JsonLd from '../JsonLd.astro';
 import Ledger from '../Ledger.astro';
 import RichText from '../rich-text/RichText.astro';
@@ -19,10 +20,12 @@ import '../../styles/parts/blocks.css';
 type Props = BlockComponentProps<PageLayoutServiceListBlock>;
 const { value } = Astro.props;
 const place = (value as Placed<PageLayoutServiceListBlock>).__place;
-const { entries: services, cacheHint } = await getEmDashCollection('services', {
+const { entries: services, cacheHint, error } = await getEmDashCollection('services', {
   orderBy: { order: 'asc', created_at: 'asc' },
 });
+if (error) throw error;
 if (Astro.cache?.enabled && cacheHint) Astro.cache.set(cacheHint);
+const ref = blockRefs(place.edit, 'layout', value._key);
 ---
 
 {services.length > 0 && (
@@ -48,27 +51,27 @@ if (Astro.cache?.enabled && cacheHint) Astro.cache.set(cacheHint);
   />
 )}
 <SectionDivider from={place.before} to={place.tone} bands={place.bands} />
-<section class="sec">
+<section class="sec" {...ref()}>
   <div class="wrap">
     {value.heading && (
       <div class="sec__head">
-        <h2 class="display">{value.heading}</h2>
+        <h2 class="display" {...ref('heading')}>{value.heading}</h2>
       </div>
     )}
     <div class="blocks">
-      {services.map(({ data }) => (
-        <article class="block" id={data.slug ?? undefined}>
-          <h3>{data.title}</h3>
+      {services.map(({ data, edit }) => (
+        <article class="block" id={data.slug ?? undefined} {...edit}>
+          <h3 {...fieldRef(edit, 'title')}>{data.title}</h3>
           <div class="block__main">
-            {data.summary && <p class="block__sum">{data.summary}</p>}
+            {data.summary && <p class="block__sum" {...fieldRef(edit, 'summary')}>{data.summary}</p>}
             <Ledger
               rows={[
-                { label: 'Who it is for', text: data.audience },
-                { label: 'What you get', items: (data.deliverables ?? []).map((row) => row.item ?? '') },
-                { label: 'Terms', text: data.service_terms },
+                { label: 'Who it is for', text: data.audience, ref: fieldRef(edit, 'audience') },
+                { label: 'What you get', items: (data.deliverables ?? []).map((row, index) => ({ text: row.item, ref: fieldRef(edit, `deliverables.${index}.item`) })) },
+                { label: 'Terms', text: data.service_terms, ref: fieldRef(edit, 'service_terms') },
               ]}
             />
-            <RichText value={data.body} inherit />
+            <RichText value={data.body} inherit editRef={fieldRef(edit, 'body')} />
           </div>
         </article>
       ))}

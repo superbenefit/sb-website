@@ -31,7 +31,8 @@
  * controls take the last row (`-2`), which for four projects are the same
  * lines as the mockup's.
  */
-import type { ImageValue } from 'emdash';
+import type { EditProxy, ImageValue } from 'emdash';
+import { fieldRef } from '../utils/edit';
 import ImageSlot from './ImageSlot.astro';
 import StatusBadge from './StatusBadge.astro';
 import Button from './Button.astro';
@@ -44,6 +45,8 @@ export interface SelectorProject {
   location?: string;
   cover?: ImageValue | null;
   logo?: ImageValue | null;
+  /** The project's visual editing proxy (`entry.edit`): refs on each field in edit mode. */
+  edit?: EditProxy;
 }
 
 interface Props {
@@ -61,24 +64,24 @@ const arrow = 'M5 12h14M13 6l6 6-6 6';
       {projects.map((project, i) => (
         <li class="sel__item">
           <a class:list={['sel__name', { 'is-on': i === 0 }]} href={project.href} data-sel-name>
-            <span>{project.title}</span>
+            <span {...fieldRef(project.edit, 'title')}>{project.title}</span>
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d={arrow} /></svg>
             <span class="sel__bar"></span>
           </a>
-          <article class:list={['sel__panel', { 'is-on': i === 0 }]}>
+          <article class:list={['sel__panel', { 'is-on': i === 0 }]} {...project.edit}>
             <div class="sel__cover">
-              <ImageSlot image={project.cover} sizes="(min-width: 900px) 600px, 100vw" />
+              <ImageSlot image={project.cover} sizes="(min-width: 900px) 600px, 100vw" editRef={fieldRef(project.edit, 'cover')} />
             </div>
             <div class="sel__body">
               <div class="sel__head">
-                <ImageSlot kind="logo" image={project.logo} sizes="56px" initial={project.title.trim().charAt(0).toUpperCase()} />
+                <ImageSlot kind="logo" image={project.logo} sizes="56px" initial={project.title.trim().charAt(0).toUpperCase()} editRef={fieldRef(project.edit, 'logo')} />
                 <p class="sel__meta">
                   <StatusBadge status={project.status} />
-                  {project.location && <span class="caps">{project.location}</span>}
+                  {project.location && <span class="caps" {...fieldRef(project.edit, 'location')}>{project.location}</span>}
                 </p>
               </div>
-              <p class="sel__sum">{project.summary}</p>
-              <Button href={project.href} variant="ink" arrow><span>View {project.title}</span></Button>
+              <p class="sel__sum" {...fieldRef(project.edit, 'summary')}>{project.summary}</p>
+              <Button href={project.href} variant="ink" arrow><span>View <span {...fieldRef(project.edit, 'title')}>{project.title}</span></span></Button>
             </div>
           </article>
         </li>

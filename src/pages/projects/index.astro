@@ -26,7 +26,8 @@ import '../../styles/parts/sec.css';
 import '../../styles/parts/empty.css';
 
 const page = await getPageSections('projects', { hero: 'red', fallback: 'Projects' });
-const { entries, cacheHint: listHint } = await getEmDashCollection('projects');
+const { entries, cacheHint: listHint, error } = await getEmDashCollection('projects');
+if (error) throw error;
 if (Astro.cache?.enabled) {
   if (page.cacheHint) Astro.cache.set(page.cacheHint);
   Astro.cache.set(listHint);
@@ -40,8 +41,8 @@ const projects = [...entries].sort(
 
 ---
 
-<BaseLayout title={page.title} description={page.description} seo={page.entry ?? undefined} bandFrom="cream">
-  <PageSections sections={page.sections} />
+<BaseLayout title={page.title} description={page.description} seo={page.entry ?? undefined} collection="pages" bandFrom="cream">
+  <PageSections page={page} />
   <SectionDivider from={page.lastTone} to="cream" bands={page.lastBands} />
   <section class="sec">
     <div class="wrap">

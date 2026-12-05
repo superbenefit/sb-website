@@ -13,16 +13,18 @@ import { getPageSections } from '../../utils/sections';
 
 const page = await getPageSections('services', { hero: 'orange', fallback: 'Services' });
 if (Astro.cache?.enabled && page.cacheHint) Astro.cache.set(page.cacheHint);
-const button = page.hero?.button_label && page.hero.button_url ? page.hero : undefined;
+const button = page.hero.button_label && page.hero.button_url ? page.hero : undefined;
 ---
 
 <BaseLayout
   title={page.title}
   description={page.description || page.title}
   seo={page.entry ?? undefined}
+  collection="pages"
   bandFrom={page.lastTone}
   bandLabel={button?.button_label ?? undefined}
+  bandLabelRef={button?.ref('button_label')}
   bandHref={button?.button_url ?? undefined}
 >
-  <PageSections sections={page.sections} />
+  <PageSections page={page} />
 </BaseLayout>

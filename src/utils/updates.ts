@@ -40,7 +40,7 @@ export async function getUpdateProject(
   const { entries, cacheHint, error } = await getEmDashReferences<ProjectData>('updates', updateId, 'project', {
     limit: 1,
   });
-  if (error) console.error(`[updates] project reference of ${updateId}:`, error);
+  if (error) throw error;
   return { project: entries[0] ?? null, cacheHint: cacheHint ?? {} };
 }
 
@@ -55,7 +55,8 @@ export async function getUpdateProjects(): Promise<{
   byUpdate: Map<string, ContentEntry<ProjectData>>;
   cacheHints: CacheHint[];
 }> {
-  const { entries: projects, cacheHint } = await getEmDashCollection('projects');
+  const { entries: projects, cacheHint, error } = await getEmDashCollection('projects');
+  if (error) throw error;
   const cacheHints: CacheHint[] = [cacheHint];
   const byUpdate = new Map<string, ContentEntry<ProjectData>>();
   await Promise.all(
@@ -63,7 +64,7 @@ export async function getUpdateProjects(): Promise<{
       let cursor: string | undefined;
       do {
         const page = await getEmDashReferences('projects', project.data.id, 'updates', { limit: 100, cursor });
-        if (page.error) console.error(`[updates] updates of project ${project.id}:`, page.error);
+        if (page.error) throw page.error;
         if (page.cacheHint) cacheHints.push(page.cacheHint);
         for (const update of page.entries) byUpdate.set(update.id, project as ContentEntry<ProjectData>);
         cursor = page.nextCursor;
@@ -151,12 +152,11 @@ export async function getUpdatesPage(
   /** The tag the list is narrowed to, when `query.tag` names one in use. */
   tag: { slug: string; label: string } | null;
   cacheHints: CacheHint[];
-  error?: Error;
 }> {
   const { entries: all, cacheHint, error } = await getEmDashCollection('updates', {
     orderBy: { published_at: query.sort === 'oldest' ? 'asc' : 'desc' },
   });
-  if (error) console.error('[updates] index query failed:', error);
+  if (error) throw error;
   const hints: CacheHint[] = [cacheHint];
 
   const words = query.q.toLowerCase().split(/\s+/).filter(Boolean);
@@ -209,7 +209,8 @@ export async function getUpdatesPage(
       date: entry.data.publishedAt,
       excerpt: entry.data.excerpt,
       cover: entry.data.cover,
-      project: project ? { title: project.data.title, href: projectHref(project) } : null,
+      edit: entry.edit,
+      project: project ? { title: project.data.title, href: projectHref(project), edit: project.edit } : null,
       category: category ? { label: category.label, href: `/updates/?category=${encodeURIComponent(category.slug)}` } : null,
     };
   });
@@ -225,6 +226,5 @@ export async function getUpdatesPage(
     categories: [...inUse].map(([slug, label]) => ({ slug, label })).sort((a, b) => a.label.localeCompare(b.label)),
     tag,
     cacheHints: hints,
-    error,
   };
 }

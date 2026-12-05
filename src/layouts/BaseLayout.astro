@@ -43,6 +43,8 @@
 import { ClientRouter } from 'astro:transitions';
 import { Font } from 'astro:assets';
 import { getSeoMeta, getSiteSettingsWithCacheHint } from 'emdash';
+import type { EditProxy } from 'emdash';
+import type { EditAttrs } from '../utils/edit';
 import { createPublicPageContext } from 'emdash/page';
 import { EmDashHead } from 'emdash/ui';
 // Global styles first, so component styles come after them in the cascade.
@@ -61,8 +63,19 @@ interface Props {
   title: string;
   /** The entry's own description field, else fixed text; may be empty. */
   description: string;
-  /** The entry this page renders: its SEO panel title, description and canonical win. */
-  seo?: Parameters<typeof getSeoMeta>[0];
+  /**
+   * The entry this page renders: its SEO panel title, description and
+   * canonical win, and its `edit` proxy marks <main> as that entry for EmDash's
+   * visual editor (the toolbar reads the entry's status from it; src/utils/edit.ts).
+   */
+  seo?: Parameters<typeof getSeoMeta>[0] & { id?: string; data: { slug?: string | null }; edit?: EditProxy };
+  /**
+   * The collection `seo` comes from. With it the page context is a content
+   * page (`kind: 'content'` with the entry's collection and ID), as the SEO
+   * guide asks, so <EmDashHead> and plugins know which entry the page shows
+   * (https://docs.emdashcms.com/guides/seo/#render-seo-metadata-on-a-content-page).
+   */
+  collection?: string;
   /** Site name first in the <title>, and the whole title as og:title (home). */
   siteFirst?: boolean;
   /** Page of a paginated list; above 1 the title and description name it. */
@@ -88,6 +101,8 @@ interface Props {
   bandFrom?: BandFrom;
   /** The band's first button; defaults to "Get in touch" and /contact/. */
   bandLabel?: string;
+  /** Visual editing ref for `bandLabel`, the field it repeats (src/utils/edit.ts). */
+  bandLabelRef?: EditAttrs;
   bandHref?: string;
   /** `band`: the band's own link leads and the page's button follows (contact). */
   bandLead?: 'page' | 'band';
@@ -99,6 +114,7 @@ const {
   title: fallbackTitle,
   description: fallbackDescription,
   seo,
+  collection,
   siteFirst = false,
   pageNumber = 1,
   ogImage = '/images/brand-showcase.webp',
@@ -114,6 +130,7 @@ const {
   closingBand = true,
   bandFrom,
   bandLabel,
+  bandLabelRef,
   bandHref,
   bandLead,
   cache = true,
@@ -156,9 +173,27 @@ const image = new URL(meta?.ogImage || coverImage || ogImage, `${siteUrl}/`).hre
 // "Hide from search engines" in the SEO panel (getSeoMeta's `robots`), or the page's own `noindex`.
 const robots = noindex ? 'noindex, nofollow' : (meta?.robots ?? undefined);
 
+// EmDash's visual editing toolbar is an inline script that sets itself up on
+// each run. Under <ClientRouter /> it runs again after every client-side
+// navigation and adds its click handlers again, so one click opens the admin
+// once per page visited (issue #102). An inline script may re-run after a
+// navigation (https://docs.astro.build/en/guides/view-transitions/#script-re-execution),
+// and a page without <ClientRouter /> is reached by a full page load
+// (https://docs.astro.build/en/guides/view-transitions/#preventing-client-side-navigation),
+// so the editor's render of a page leaves it out. The entry's edit proxy says
+// which render this is: outside edit mode it adds nothing
+// (https://docs.emdashcms.com/reference/api/#contententry). Edit renders are
+// never shared-cached (EmDash marks them private), so visitors keep the router.
+const editing = Object.keys({ ...seo?.edit }).length > 0;
+
 const page = createPublicPageContext({
   Astro,
-  kind: 'custom',
+  // A content page lets <EmDashHead> overlay the entry's SEO panel. Not on a
+  // later page of a list: the panel belongs to page 1, and its canonical and
+  // description would replace the later page's own.
+  ...(seo?.id && collection && !later
+    ? { kind: 'content' as const, content: { collection, id: seo.id, slug: seo.data.slug ?? null } }
+    : { kind: 'custom' as const }),
   pageType: type,
   title: fullTitle,
   pageTitle: siteFirst ? fullTitle : title,
@@ -194,13 +229,13 @@ const page = createPublicPageContext({
     {preconnect.map((origin) => <link rel="preconnect" href={origin} />)}
     <Font cssVariable="--font-playfair" preload />
     <Font cssVariable="--font-inter" preload />
-    <ClientRouter />
+    {!editing && <ClientRouter />}
   </head>
   <body class={bodyClass}>
     <Header cache={cache} />
-    <main>
+    <main {...seo?.edit}>
       <slot />
-      {closingBand && <ClosingBand from={bandFrom} primaryLabel={bandLabel} primaryHref={bandHref} lead={bandLead} cache={cache} />}
+      {closingBand && <ClosingBand from={bandFrom} primaryLabel={bandLabel} primaryLabelRef={bandLabelRef} primaryHref={bandHref} lead={bandLead} cache={cache} />}
     </main>
     <FooterFade />
     <Footer cache={cache} />

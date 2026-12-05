@@ -8,6 +8,7 @@ import { sanitizeHref } from 'emdash';
 import type { BlockComponentProps } from 'emdash/ui';
 import type { PageLayoutOfferPanelBlock } from '../../../emdash-env';
 import type { Placed } from '../../utils/sections';
+import { blockRefs } from '../../utils/edit';
 import Button from '../Button.astro';
 import Ledger from '../Ledger.astro';
 import SectionDivider from './SectionDivider.astro';
@@ -27,24 +28,28 @@ const edge = 'M0,0 C360,80 1080,0 1440,60';
 <div class="doors-wrap">
   <SectionDivider from={place.before} to="doors" />
   <section class="doors" aria-label="Ways to work with SuperBenefit">
-    {panels.map((panel, i) => (
-      <div class={`door door--${variants[i % variants.length]}`}>
+    {panels.map((panel, i) => {
+      // Each panel is its own block, with its own refs (src/utils/edit.ts).
+      const ref = blockRefs(place.edit, 'layout', panel._key);
+      return (
+      <div class={`door door--${variants[i % variants.length]}`} {...ref()}>
         <div class="door__in">
-          {panel.eyebrow && <p class="caps">{panel.eyebrow}</p>}
-          <h2 class="display">{panel.heading}</h2>
-          {panel.text && <p class="door__lede">{panel.text}</p>}
+          {panel.eyebrow && <p class="caps" {...ref('eyebrow')}>{panel.eyebrow}</p>}
+          <h2 class="display" {...ref('heading')}>{panel.heading}</h2>
+          {panel.text && <p class="door__lede" {...ref('text')}>{panel.text}</p>}
           <Ledger
             rows={[
-              { label: 'What you get', items: (panel.items ?? []).map((row) => row.item ?? '').filter(Boolean) },
-              { label: 'What it costs', text: panel.cost ?? undefined },
+              { label: 'What you get', items: (panel.items ?? []).map((row, index) => ({ text: row.item, ref: ref('items', index, 'item') })) },
+              { label: 'What it costs', text: panel.cost, ref: ref('cost') },
             ]}
           />
           {panel.button_label && panel.button_url && (
-            <Button href={sanitizeHref(panel.button_url)} variant="ink" arrow>{panel.button_label}</Button>
+            <Button href={sanitizeHref(panel.button_url)} variant="ink" arrow labelRef={ref('button_label')}>{panel.button_label}</Button>
           )}
         </div>
       </div>
-    ))}
+      );
+    })}
   </section>
   <div class="dv bg-doors" aria-hidden="true">
     <svg viewBox="0 0 1440 80" preserveAspectRatio="none">

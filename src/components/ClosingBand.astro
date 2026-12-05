@@ -23,6 +23,7 @@
 import { getWidgetAreaWithCacheHint } from 'emdash';
 import type { PortableTextBlock } from 'emdash';
 import { PortableText } from 'emdash/ui';
+import type { EditAttrs } from '../utils/edit';
 import Button from './Button.astro';
 import WaveDivider from './WaveDivider.astro';
 
@@ -31,13 +32,15 @@ interface Props {
   from?: 'black' | 'charcoal' | 'cream' | 'paper' | 'green' | 'orange' | 'gold' | 'red';
   primaryLabel?: string;
   primaryHref?: string;
+  /** Visual editing ref for `primaryLabel`, the field it repeats (src/utils/edit.ts). */
+  primaryLabelRef?: EditAttrs;
   /** Which button leads: the page's own (default) or the widget area's link. */
   lead?: 'page' | 'band';
   /** Pass the cache hint to Astro.cache; the layout turns it off for pages that are not cached. */
   cache?: boolean;
 }
 
-const { from = 'cream', primaryLabel, primaryHref, lead = 'page', cache = true } = Astro.props;
+const { from = 'cream', primaryLabel, primaryHref, primaryLabelRef, lead = 'page', cache = true } = Astro.props;
 
 interface Span {
   _type: string;
@@ -78,9 +81,9 @@ for (const block of paragraphs) {
 }
 const own =
   lead === 'page'
-    ? { label: primaryLabel ?? 'Get in touch', href: primaryHref ?? '/contact/' }
+    ? { label: primaryLabel ?? 'Get in touch', href: primaryHref ?? '/contact/', ref: primaryLabel ? primaryLabelRef : undefined }
     : primaryLabel && primaryHref
-      ? { label: primaryLabel, href: primaryHref }
+      ? { label: primaryLabel, href: primaryHref, ref: primaryLabelRef }
       : undefined;
 const [first, next] = lead === 'band' ? [second, own] : [own, second];
 const rel = (href: string) => (/^https?:\/\//.test(href) ? 'noopener noreferrer' : undefined);
@@ -97,12 +100,12 @@ const rel = (href: string) => (/^https?:\/\//.test(href) ? 'noopener noreferrer'
         </div>
         <div class="close__actions">
           {first && (
-            <Button href={first.href} variant="accent" arrow rel={rel(first.href)}>
+            <Button href={first.href} variant="accent" arrow rel={rel(first.href)} labelRef={'ref' in first ? first.ref : undefined}>
               {first.label}
             </Button>
           )}
           {next && (
-            <Button href={next.href} variant="line" rel={rel(next.href)}>
+            <Button href={next.href} variant="line" rel={rel(next.href)} labelRef={'ref' in next ? next.ref : undefined}>
               {next.label}
             </Button>
           )}
