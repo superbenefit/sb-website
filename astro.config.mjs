@@ -78,7 +78,6 @@ export default defineConfig({
   redirects: {
     '/accelerator': { status: 301, destination: '/cells/' },
     '/projects': { status: 301, destination: '/cells/' },
-    '/projects/[slug]': { status: 301, destination: '/cells/[slug]' },
     '/support': { status: 301, destination: '/cells/' },
     '/supports': { status: 301, destination: '/cells/' },
   },

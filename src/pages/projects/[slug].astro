@@ -1,0 +1,11 @@
+---
+// A project's old URL, /projects/{slug}/: projects became cells, at
+// /cells/{slug}/ (issue #104), with the same slugs. A file route, not a
+// configured redirect: for a dynamic redirect the Cloudflare adapter writes
+// `/projects/:slug /cells/:slug/index.html` into _redirects
+// (@astrojs/underscore-redirects, which assumes a page built to a file), a
+// path the Worker does not serve. Keeps the query string, as home.astro does.
+// Not cached, as home.astro.
+if (Astro.cache?.enabled) Astro.cache.set(false);
+return Astro.redirect(`/cells/${encodeURIComponent(Astro.params.slug ?? '')}/${Astro.url.search}`, 301);
+---
