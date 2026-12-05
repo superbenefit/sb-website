@@ -24,7 +24,7 @@
  * It also requires:
  * - an entry-level ref for every entry the page shows a field of;
  * - an `image` field ref around every CMS image;
- * - an inline editor for an empty rich text field (the `funding` support's body);
+ * - an inline editor for an empty rich text field (the `beta` cell's body);
  * - after moving between pages through the header, one admin window per click.
  *
  * Exits 1 and lists what is missing when any check fails.
@@ -33,8 +33,8 @@ import { chromium } from 'playwright-core';
 import { signIn, api } from '../lib/emdash-api.mjs';
 
 const BASE = process.argv[2] ?? 'http://localhost:4321';
-const ROUTES = ['/', '/about/', '/accelerator/', '/services/', '/projects/', '/projects/alpha/', '/updates/', '/updates/first/', '/contact/'];
-const COLLECTIONS = ['pages', 'projects', 'updates', 'services', 'supports'];
+const ROUTES = ['/', '/about/', '/cells/', '/services/', '/cells/alpha/', '/cells/beta/', '/updates/', '/updates/first/', '/contact/'];
+const COLLECTIONS = ['pages', 'cells', 'updates'];
 
 async function main() {
   const cookies = await signIn(BASE);
@@ -84,14 +84,14 @@ async function main() {
   }
 
   // An empty rich text field still offers an editor in edit mode (getEditMeta()).
-  await open(page, `${BASE}/accelerator/?_edit`);
+  await open(page, `${BASE}/cells/beta/?_edit`);
   const emptyBody = await page.evaluate((id) => {
     return [...document.querySelectorAll('[data-emdash-ref]')].some((el) => {
       const ref = JSON.parse(el.getAttribute('data-emdash-ref'));
-      return ref.collection === 'supports' && ref.id === id && ref.field === 'body' && el.querySelector('.emdash-inline-editor');
+      return ref.collection === 'cells' && ref.id === id && ref.field === 'body' && el.querySelector('.emdash-inline-editor');
     });
-  }, ids.supports.funding);
-  console.log(`${emptyBody ? '✓' : '✗'} /accelerator/  empty rich text field has an editor`);
+  }, ids.cells.beta);
+  console.log(`${emptyBody ? '✓' : '✗'} /cells/beta/  empty rich text field has an editor`);
   if (!emptyBody) failures += 1;
 
   // Moving between pages keeps one toolbar: a click on a section field opens
@@ -101,8 +101,8 @@ async function main() {
     window.__opened = [];
     window.open = (url) => void window.__opened.push(url);
   });
-  await open(page, `${BASE}/accelerator/?_edit`);
-  for (const href of ['/about/', '/accelerator/']) {
+  await open(page, `${BASE}/cells/?_edit`);
+  for (const href of ['/about/', '/cells/']) {
     await page.locator(`header a[href="${href}"]`).first().click();
     await page.waitForURL(`**${href}`);
     await settle(page);
@@ -111,7 +111,7 @@ async function main() {
   await page.locator('.sec__note').first().click();
   await page.waitForTimeout(500);
   const opened = await page.evaluate(() => window.__opened.length);
-  console.log(`${opened === 1 ? '✓' : '✗'} /accelerator/  after moving between pages, a click opens the admin ${opened} time(s)`);
+  console.log(`${opened === 1 ? '✓' : '✗'} /cells/  after moving between pages, a click opens the admin ${opened} time(s)`);
   if (opened !== 1) failures += 1;
 
   await browser.close();

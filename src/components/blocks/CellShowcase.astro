@@ -1,33 +1,33 @@
 ---
 /**
- * Featured projects: the projects whose "Show on the home page" box is
- * ticked, in their list position, with the project selector.
+ * Featured cells: the cells whose "Show on the home page" box is ticked, in
+ * their list position, with the cell selector.
  */
 import { getEmDashCollection, sanitizeHref } from 'emdash';
 import type { BlockComponentProps } from 'emdash/ui';
-import type { PageLayoutProjectShowcaseBlock } from '../../../emdash-env';
+import type { PageLayoutCellShowcaseBlock } from '../../../emdash-env';
 import type { Placed } from '../../utils/sections';
 import { blockRefs } from '../../utils/edit';
-import ProjectSelector from '../ProjectSelector.astro';
-import type { SelectorProject } from '../ProjectSelector.astro';
+import CellSelector from '../CellSelector.astro';
+import type { SelectorCell } from '../CellSelector.astro';
 import SectionDivider from './SectionDivider.astro';
 import '../../styles/parts/sec.css';
 import '../../styles/parts/more.css';
 
-type Props = BlockComponentProps<PageLayoutProjectShowcaseBlock>;
+type Props = BlockComponentProps<PageLayoutCellShowcaseBlock>;
 const { value } = Astro.props;
-const place = (value as Placed<PageLayoutProjectShowcaseBlock>).__place;
+const place = (value as Placed<PageLayoutCellShowcaseBlock>).__place;
 
-const { entries, cacheHint, error } = await getEmDashCollection('projects', { orderBy: { order: 'asc', title: 'asc' } });
+const { entries, cacheHint, error } = await getEmDashCollection('cells', { orderBy: { order: 'asc', title: 'asc' } });
 if (error) throw error;
 if (Astro.cache?.enabled && cacheHint) Astro.cache.set(cacheHint);
-const projects: SelectorProject[] = entries
+const cells: SelectorCell[] = entries
   .filter(({ data }) => data.featured === true)
   .map(({ data, edit }) => ({
-    href: `/projects/${data.slug ?? data.id}/`,
+    href: `/cells/${data.slug ?? data.id}/`,
     title: data.title,
     summary: data.summary,
-    status: data.project_status,
+    status: data.cell_status,
     location: data.location,
     cover: data.cover,
     logo: data.logo,
@@ -39,7 +39,7 @@ const arrow = 'M5 12h14M13 6l6 6-6 6';
 ---
 
 <SectionDivider from={place.before} to={place.tone} bands={place.bands} />
-<section class="sec sec--ink on-ink" id="projects" {...ref()}>
+<section class="sec sec--ink on-ink" id="cells" {...ref()}>
   <div class="wrap">
     {(value.heading || link) && (
       <div class="sec__head">
@@ -47,6 +47,6 @@ const arrow = 'M5 12h14M13 6l6 6-6 6';
         {link && <a class="more" href={link.href}><span {...ref('link_label')}>{link.label}</span> <svg viewBox="0 0 24 24" aria-hidden="true"><path d={arrow} /></svg></a>}
       </div>
     )}
-    <ProjectSelector projects={projects} />
+    <CellSelector cells={cells} />
   </div>
 </section>

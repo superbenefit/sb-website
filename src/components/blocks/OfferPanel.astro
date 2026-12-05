@@ -17,7 +17,7 @@ import '../../styles/home.css';
 type Props = BlockComponentProps<PageLayoutOfferPanelBlock>;
 const { value } = Astro.props;
 const place = (value as Placed<PageLayoutOfferPanelBlock>).__place;
-const panels = [value, ...(place.group ?? [])];
+const panels = [value, ...((place.group ?? []) as PageLayoutOfferPanelBlock[])];
 const variants = ['teams', 'orgs'];
 // The wave under the panels, filled with the colour of the section below.
 const below = place.after && place.after !== 'doors' ? place.after : 'cream';

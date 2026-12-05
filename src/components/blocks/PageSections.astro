@@ -8,13 +8,13 @@
 import { Blocks, defineBlockComponents } from 'emdash/ui';
 import type { PageSections, SectionBlock } from '../../utils/sections';
 import Hero from '../Hero.astro';
+import CellList from './CellList.astro';
+import CellShowcase from './CellShowcase.astro';
 import ContactForm from './ContactForm.astro';
 import ItemList from './ItemList.astro';
 import LatestUpdates from './LatestUpdates.astro';
 import OfferPanel from './OfferPanel.astro';
-import ProjectShowcase from './ProjectShowcase.astro';
-import ServiceList from './ServiceList.astro';
-import SupportList from './SupportList.astro';
+import Service from './Service.astro';
 import TextSection from './TextSection.astro';
 
 interface Props {
@@ -25,11 +25,11 @@ const { page } = Astro.props;
 const components = defineBlockComponents<SectionBlock>({
   text_section: TextSection,
   offer_panel: OfferPanel,
-  project_showcase: ProjectShowcase,
+  cell_showcase: CellShowcase,
+  cell_list: CellList,
   latest_updates: LatestUpdates,
   item_list: ItemList,
-  support_list: SupportList,
-  service_list: ServiceList,
+  service: Service,
   contact_form: ContactForm,
 });
 ---

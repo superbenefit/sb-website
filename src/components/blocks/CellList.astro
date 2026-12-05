@@ -1,0 +1,58 @@
+---
+/**
+ * All cells: every published cell as a card, ordered by its Position field
+ * and then by name, built to the grid in docs/relaunch/mockups/pages/projects.html
+ * (the cards are src/components/CellCard.astro). An optional heading and
+ * note sit above the grid. With no cells, a dashed `empty` box (mockups.css,
+ * the shared src/styles/parts/empty.css) says so; the mockups show no empty
+ * state.
+ *
+ * Its cache hint makes a publish in `cells` purge the page this section is
+ * on (https://docs.emdashcms.com/deployment/route-caching/).
+ */
+import { getEmDashCollection } from 'emdash';
+import type { BlockComponentProps } from 'emdash/ui';
+import type { PageLayoutCellListBlock } from '../../../emdash-env';
+import type { Placed } from '../../utils/sections';
+import { blockRefs } from '../../utils/edit';
+import CellCard from '../CellCard.astro';
+import SectionDivider from './SectionDivider.astro';
+import '../../styles/parts/sec.css';
+import '../../styles/parts/empty.css';
+
+type Props = BlockComponentProps<PageLayoutCellListBlock>;
+const { value } = Astro.props;
+const place = (value as Placed<PageLayoutCellListBlock>).__place;
+const { entries, cacheHint, error } = await getEmDashCollection('cells');
+if (error) throw error;
+if (Astro.cache?.enabled && cacheHint) Astro.cache.set(cacheHint);
+const cells = [...entries].sort(
+  (a, b) =>
+    (a.data.order ?? Number.POSITIVE_INFINITY) - (b.data.order ?? Number.POSITIVE_INFINITY) ||
+    a.data.title.localeCompare(b.data.title),
+);
+const ref = blockRefs(place.edit, 'layout', value._key);
+---
+
+<SectionDivider from={place.before} to={place.tone} bands={place.bands} />
+<section class="sec" {...ref()}>
+  <div class="wrap">
+    {(value.heading || value.note) && (
+      <div class="sec__head">
+        {value.heading && <h2 class="display" {...ref('heading')}>{value.heading}</h2>}
+        {value.note && <p class="caps sec__note" {...ref('note')}>{value.note}</p>}
+      </div>
+    )}
+    {cells.length > 0 ? (
+      <ul class="pgrid">
+        {cells.map((cell) => (
+          <li><CellCard cell={cell} as={value.heading ? 'h3' : 'h2'} /></li>
+        ))}
+      </ul>
+    ) : (
+      <div class="empty">
+        <p>No cells are published yet.</p>
+      </div>
+    )}
+  </div>
+</section>

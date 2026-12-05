@@ -1,28 +1,30 @@
 ---
 /**
- * Project page, built to docs/relaunch/mockups/pages/project.html: the
- * compact red hero (logo, status, place, name, summary), the cover and body
- * beside the partner and website, then the project's latest updates.
+ * Cell page, /cells/{slug}/, built to docs/relaunch/mockups/pages/project.html:
+ * the compact red hero (logo, status, place, name, summary), the cover and
+ * body beside the stakeholders and website, then the cell's latest updates.
+ * Cells are SuperBenefit's members; the cells page (/cells/, a `pages` entry)
+ * lists them.
  *
  * Content comes from EmDash (docs/relaunch/architecture.md, Rendering per
- * route). The project is read with getEmDashEntry(), so its draft preview
+ * route). The cell is read with getEmDashEntry(), so its draft preview
  * link shows the draft (https://docs.emdashcms.com/guides/preview/); an
  * unknown slug renders the 404 page. Every read passes its cache hint to
  * Astro.cache.set() (https://docs.emdashcms.com/deployment/route-caching/;
- * the route rule is `/projects/[slug]` in astro.config.mjs, tagged
- * `projects` and `updates`).
+ * the route rule is `/cells/[slug]` in astro.config.mjs, tagged
+ * `cells` and `updates`).
  *
- * Related updates: an update names its project in its `project` reference
- * field, and the project's `updates` field is the other end of that relation
- * (seed/seed.json `relations`), so the project is read with its updates in
+ * Related updates: an update names its cell in its `cell` reference field,
+ * and the cell's `updates` field is the other end of that relation
+ * (seed/seed.json `relations`), so the cell is read with its updates in
  * one call (getEmDashEntry `references`,
  * https://docs.emdashcms.com/guides/relations/#read-links-in-a-template).
  * The linking side carries no order, so the page sorts them newest first and
- * keeps three. An editor sees and changes the same list on the project.
+ * keeps three. An editor sees and changes the same list on the cell.
  *
- * Missing content: the logo, place, cover, body, partner and website are
- * left out when empty, and the facts column when both partner and website
- * are; the updates section is left out when no update names the project
+ * Missing content: the logo, place, cover, body, stakeholders and website
+ * are left out when empty, and the facts column when both stakeholders and
+ * website are; the updates section is left out when no update names the cell
  * (the mockups show neither case).
  */
 import { decodeSlug, getEmDashEntry } from 'emdash';
@@ -43,17 +45,17 @@ import '../../styles/parts/more.css';
 /** How many updates the section shows: one row of the mockup's grid. */
 const UPDATES_SHOWN = 3;
 const slug = decodeSlug(Astro.params.slug);
-const { entry: project, cacheHint, error } = slug
-  ? await getEmDashEntry('projects', slug, { references: { updates: { limit: 100 } } })
+const { entry: cell, cacheHint, error } = slug
+  ? await getEmDashEntry('cells', slug, { references: { updates: { limit: 100 } } })
   : { entry: null, cacheHint: undefined, error: undefined };
 if (error) throw error;
-if (!project) {
+if (!cell) {
   return Astro.rewrite('/404');
 }
 if (Astro.cache?.enabled && cacheHint) Astro.cache.set(cacheHint);
 
 const stamp = (date: Date | null | undefined) => date?.getTime() ?? 0;
-const updates: EntryItem[] = [...(project.references?.updates.entries ?? [])]
+const updates: EntryItem[] = [...(cell.references?.updates.entries ?? [])]
   .sort((a, b) => stamp(b.data.publishedAt ?? b.data.createdAt) - stamp(a.data.publishedAt ?? a.data.createdAt))
   .slice(0, UPDATES_SHOWN)
   .map(({ id, data, edit }) => ({
@@ -65,27 +67,29 @@ const updates: EntryItem[] = [...(project.references?.updates.entries ?? [])]
     edit,
   }));
 
-const { title, summary, project_status, location, logo, cover, body, partner, website } = project.data;
-const hasFacts = Boolean(partner || website);
-const ref = (field: string) => fieldRef(project.edit, field);
+const { title, summary, cell_status, location, logo, cover, body, stakeholders, website } = cell.data;
+const hasFacts = Boolean(stakeholders || website);
+const ref = (field: string) => fieldRef(cell.edit, field);
 ---
 
-<BaseLayout title={title} description={summary} seo={project} collection="projects" bandFrom={updates.length > 0 ? 'green' : 'cream'}>
-  {/* schema.org Project (https://schema.org/Project): the fields an editor fills on the project. */}
+<BaseLayout title={title} description={summary} seo={cell} collection="cells" bandFrom={updates.length > 0 ? 'green' : 'cream'}>
+  {/* schema.org Organization (https://schema.org/Organization), a member of
+      SuperBenefit (memberOf): the fields an editor fills on the cell. */}
   <JsonLd
     build={(site) => ({
-      '@type': 'Project',
+      '@type': 'Organization',
       name: title,
       description: summary,
       url: `${site.url}${Astro.url.pathname}`,
       sameAs: website,
       location: location ? { '@type': 'Place', name: location } : undefined,
+      memberOf: { '@type': 'Organization', name: site.name, url: site.url },
     })}
   />
-  <PageHero title={title} intro={summary} variant="red" compact refs={{ title: ref('title'), intro: ref('summary'), section: project.edit }}>
+  <PageHero title={title} intro={summary} variant="red" compact refs={{ title: ref('title'), intro: ref('summary'), section: cell.edit }}>
     <Fragment slot="meta">
       {logo && <ImageSlot image={logo} kind="logo" sizes="72px" priority editRef={ref('logo')} />}
-      <StatusBadge status={project_status} />
+      <StatusBadge status={cell_status} />
       {location && <span class="caps" {...ref('location')}>{location}</span>}
     </Fragment>
   </PageHero>
@@ -104,7 +108,7 @@ const ref = (field: string) => fieldRef(project.edit, field);
         <aside class="pd__aside">
           <Ledger
             rows={[
-              { label: 'Partner', text: partner ?? '', ref: ref('partner') },
+              { label: 'Stakeholders', text: stakeholders ?? '', ref: ref('stakeholders') },
               { label: 'Website', link: website ? { href: website, label: 'Visit the website' } : null, ref: ref('website') },
             ]}
           />
@@ -118,7 +122,7 @@ const ref = (field: string) => fieldRef(project.edit, field);
       <section class="sec sec--sage">
         <div class="wrap">
           <div class="sec__head">
-            <h2 class="display">Updates on this project</h2>
+            <h2 class="display">Updates from this cell</h2>
             <a class="more" href="/updates/">All updates <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" /></svg></a>
           </div>
           <EntryList entries={updates} />
@@ -136,7 +140,7 @@ const ref = (field: string) => fieldRef(project.edit, field);
     color: inherit;
   }
 
-  /* Project detail layout: the `pd` rules in docs/relaunch/mockups/mockups.css. */
+  /* Cell page layout: the `pd` rules in docs/relaunch/mockups/mockups.css. */
   .pd {
     display: grid;
     gap: var(--space-xl-half);

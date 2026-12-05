@@ -4,7 +4,7 @@
  *
  * Content: the `pages` entry `home`. Everything on the page is one of its
  * sections (the Sections field, seed/seed.json `blockTypes`): the hero, the
- * about text, the two offer panels, the featured projects and the latest
+ * about text, the two offer panels, the featured cells and the latest
  * updates. An editor fills, reorders, adds and removes them in the admin.
  * Each section component sets its own cache hint, so a publish in a collection
  * it reads purges the page
@@ -16,7 +16,7 @@ import PageSections from '../components/blocks/PageSections.astro';
 import { getPageSections } from '../utils/sections';
 import '../styles/home.css';
 
-const page = await getPageSections('home', { hero: 'home', fallback: 'Home' });
+const page = await getPageSections('home', { fallback: 'Home', home: true });
 if (Astro.cache?.enabled && page.cacheHint) Astro.cache.set(page.cacheHint);
 
 // Head title (owner, 2026-11-24): "SuperBenefit — Make Better Faster", the

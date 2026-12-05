@@ -1,0 +1,83 @@
+---
+/**
+ * Services: one Service section per service, and services placed one after
+ * another render as one list (src/utils/sections.ts, GROUPED), under the
+ * first one's "Heading above the services". Each shows who it is for, what
+ * you get, its terms and its details, built to the services list in
+ * docs/relaunch/mockups/pages/services.html.
+ *
+ * A service is a section of the Services page, not an entry of its own
+ * (issue #104): EmDash repeaters take neither rich text nor a nested list
+ * (REPEATER_SUB_FIELD_TYPES in emdash), so each service is its own block.
+ * Clicking a field in edit mode opens the admin at that field
+ * (src/utils/edit.ts, blockRefs).
+ *
+ * The same fields go out as schema.org Service data (https://schema.org/Service):
+ * name, audience, serviceOutput, termsOfService and the provider.
+ */
+import type { BlockComponentProps } from 'emdash/ui';
+import type { PageLayoutServiceBlock } from '../../../emdash-env';
+import type { Placed } from '../../utils/sections';
+import { blockRefs } from '../../utils/edit';
+import JsonLd from '../JsonLd.astro';
+import Ledger from '../Ledger.astro';
+import RichText from '../rich-text/RichText.astro';
+import SectionDivider from './SectionDivider.astro';
+import '../../styles/parts/sec.css';
+import '../../styles/parts/blocks.css';
+
+type Props = BlockComponentProps<PageLayoutServiceBlock>;
+const { value } = Astro.props;
+const place = (value as Placed<PageLayoutServiceBlock>).__place;
+const services = [value, ...((place.group ?? []) as PageLayoutServiceBlock[])];
+const head = blockRefs(place.edit, 'layout', value._key);
+---
+
+<JsonLd
+  build={(site) => ({
+    '@type': 'ItemList',
+    itemListElement: services.map((service, i) => ({
+      '@type': 'ListItem',
+      position: i + 1,
+      item: {
+        '@type': 'Service',
+        name: service.title,
+        audience: service.audience ? { '@type': 'Audience', audienceType: service.audience } : undefined,
+        serviceOutput: (service.deliverables ?? []).map((row) => (row.item ? { '@type': 'Thing', name: row.item } : undefined)),
+        termsOfService: service.service_terms ?? undefined,
+        provider: { '@type': 'Organization', name: site.name, url: site.url },
+      },
+    })),
+  })}
+/>
+<SectionDivider from={place.before} to={place.tone} bands={place.bands} />
+<section class="sec">
+  <div class="wrap">
+    {value.list_heading && (
+      <div class="sec__head">
+        <h2 class="display" {...head('list_heading')}>{value.list_heading}</h2>
+      </div>
+    )}
+    <div class="blocks">
+      {services.map((service) => {
+        // Each service is its own block, with its own refs (src/utils/edit.ts).
+        const ref = blockRefs(place.edit, 'layout', service._key);
+        return (
+          <article class="block" {...ref()}>
+            <h3 {...ref('title')}>{service.title}</h3>
+            <div class="block__main">
+              <Ledger
+                rows={[
+                  { label: 'Who it is for', text: service.audience, ref: ref('audience') },
+                  { label: 'What you get', items: (service.deliverables ?? []).map((row, index) => ({ text: row.item, ref: ref('deliverables', index, 'item') })) },
+                  { label: 'Terms', text: service.service_terms, ref: ref('service_terms') },
+                ]}
+              />
+              <RichText value={service.body ?? undefined} inherit editRef={ref('body')} />
+            </div>
+          </article>
+        );
+      })}
+    </div>
+  </div>
+</section>

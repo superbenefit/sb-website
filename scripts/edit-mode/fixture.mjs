@@ -26,7 +26,7 @@ const pt = (key, text) => [
   { _type: 'block', _key: key, style: 'normal', markDefs: [], children: [{ _type: 'span', _key: `${key}s`, text, marks: [] }] },
 ];
 
-/** A `pages` entry: its hero fields (`true` for a marked text), then its sections; each block's text names its own path. */
+/** A `pages` entry: its hero fields (`true` for a marked text) and hero style, then its sections; each block's text names its own path. */
 function page(slug, title, fields, blocks) {
   const p = (path) => m('pages', slug, path);
   // The title shows only where the hero has no heading.
@@ -35,6 +35,8 @@ function page(slug, title, fields, blocks) {
     const value = fields[field] ?? null;
     data[field] = value === true ? `${title} ${field} ${p(field)}` : value;
   }
+  data.hero_colour = fields.hero_colour ?? null;
+  data.hero_logo = fields.hero_logo ?? false;
   data.layout = blocks.map(([key, type, extra = {}]) => {
     const block = { _type: type, _version: 1, _key: key };
     for (const [field, value] of Object.entries(extra)) {
@@ -74,17 +76,17 @@ async function main() {
     meta: { storageKey: media.storageKey },
   });
 
-  const project = (slug, extra) => {
-    const p = (f) => m('projects', slug, f);
+  const cell = (slug, extra) => {
+    const p = (f) => m('cells', slug, f);
     return {
       slug,
       data: {
-        title: `Project ${slug} ${p('title')}`,
-        summary: `Project ${slug} summary, long enough for the sixty-character minimum ${p('summary')}`,
-        project_status: 'active',
+        title: `Cell ${slug} ${p('title')}`,
+        summary: `Cell ${slug} summary, long enough for the sixty-character minimum ${p('summary')}`,
+        cell_status: 'active',
         cover: image(`Cover of ${slug}`),
-        body: pt('b', `Project ${slug} body ${p('body')}`),
-        partner: `Partner ${p('partner')}`,
+        body: pt('b', `Cell ${slug} body ${p('body')}`),
+        stakeholders: `Stakeholders ${p('stakeholders')}`,
         location: `Place ${p('location')}`,
         website: 'https://example.org/',
         featured: true,
@@ -93,11 +95,12 @@ async function main() {
     };
   };
 
-  const projects = [project('alpha', { logo: image('Alpha logo'), order: 1 }), project('beta', { order: 2 })];
-  const projectIds = {};
-  for (const entry of projects) projectIds[entry.slug] = await upsert(call, 'projects', entry);
+  // Beta has no body: in edit mode its empty rich text field must still offer an editor.
+  const cells = [cell('alpha', { logo: image('Alpha logo'), order: 1 }), cell('beta', { order: 2, body: null })];
+  const cellIds = {};
+  for (const entry of cells) cellIds[entry.slug] = await upsert(call, 'cells', entry);
 
-  const update = (slug, projectSlug) => {
+  const update = (slug, cellSlug) => {
     const p = (f) => m('updates', slug, f);
     return {
       slug,
@@ -107,69 +110,46 @@ async function main() {
         cover: image(`Cover of ${slug}`),
         body: pt('b', `Update ${slug} body ${p('body')}`),
       },
-      references: { project: projectSlug ? [projectIds[projectSlug]] : [] },
+      references: { cell: cellSlug ? [cellIds[cellSlug]] : [] },
     };
   };
   for (const entry of [update('first', 'alpha'), update('second', null)]) await upsert(call, 'updates', entry);
 
-  const s = (f) => m('services', 'advice', f);
-  await upsert(call, 'services', {
-    slug: 'advice',
-    data: {
-      title: `Advice ${s('title')}`,
-      summary: `Advice summary ${s('summary')}`,
-      service_type: `Type ${s('service_type')}`,
-      audience: `Audience ${s('audience')}`,
-      deliverables: [{ item: `Output one ${s('deliverables.0.item')}` }, { item: `Output two ${s('deliverables.1.item')}` }],
-      service_terms: `Terms ${s('service_terms')}`,
-      body: pt('b', `Advice body ${s('body')}`),
-      order: 1,
-    },
-  });
-
-  const su = (slug, f) => m('supports', slug, f);
-  await upsert(call, 'supports', {
-    slug: 'mentoring',
-    data: { title: `Mentoring ${su('mentoring', 'title')}`, summary: `Mentoring summary ${su('mentoring', 'summary')}`, body: pt('b', `Mentoring body ${su('mentoring', 'body')}`), order: 1 },
-  });
-  // No body: in edit mode its empty rich text field must still offer an editor.
-  await upsert(call, 'supports', {
-    slug: 'funding',
-    data: { title: `Funding ${su('funding', 'title')}`, summary: `Funding summary ${su('funding', 'summary')}`, order: 2 },
-  });
-
   const items = (sub) => [0, 1].map((i) => ({ item: `Item ${i} ${sub(`${i}.item`)}` }));
   const named = (sub) => [0, 1].map((i) => ({ title: `Name ${i} ${sub(`${i}.title`)}`, summary: `Line ${i} ${sub(`${i}.summary`)}`, detail: `Detail ${i} ${sub(`${i}.detail`)}` }));
   const link = { link_label: true, link_url: '/about/' };
+  const deliverables = (sub) => [0, 1].map((i) => ({ item: `Output ${i} ${sub(`${i}.item`)}` }));
+  const service = { title: true, audience: true, deliverables, service_terms: true, body: 'pt' };
   const pages = [
     page('home', 'Home', HERO, [
       ['t', 'text_section', { section_label: true, heading: true, body: 'pt', ...link, background: 'Cream' }],
       ['o1', 'offer_panel', { eyebrow: true, heading: true, text: true, items, cost: true, button_label: true, button_url: '/services/' }],
-      ['o2', 'offer_panel', { eyebrow: true, heading: true, text: true, items, cost: true, button_label: true, button_url: '/accelerator/' }],
-      ['ps', 'project_showcase', { heading: true, ...link, link_url: '/projects/' }],
+      ['o2', 'offer_panel', { eyebrow: true, heading: true, text: true, items, cost: true, button_label: true, button_url: '/cells/' }],
+      ['cs', 'cell_showcase', { heading: true, ...link, link_url: '/cells/' }],
       ['lu', 'latest_updates', { heading: true, ...link, link_url: '/updates/', empty_heading: true, empty_text: true }],
     ]),
-    page('about', 'About', HERO, [
+    page('about', 'About', { ...HERO, hero_colour: 'Black', hero_logo: true }, [
       ['t', 'text_section', { section_label: true, heading: true, body: 'pt', ...link, background: 'Charcoal' }],
+    ]),
+    page('cells', 'Cells', { ...HERO, hero_colour: 'Green' }, [
+      ['t', 'text_section', { section_label: true, heading: true, body: 'pt', background: 'Charcoal' }],
       ['il', 'item_list', { heading: true, note: true, items: named }],
+      ['cl', 'cell_list', { heading: true, note: true }],
     ]),
-    page('accelerator', 'Accelerator', HERO, [
-      ['sl', 'support_list', { heading: true, note: true }],
-      ['t', 'text_section', { section_label: true, heading: true, body: 'pt' }],
+    // Two services in a row: one list under the first one's heading.
+    page('services', 'Services', { ...SHORT_HERO, hero_colour: 'Orange' }, [
+      ['sv1', 'service', { list_heading: true, ...service }],
+      ['sv2', 'service', service],
     ]),
-    page('services', 'Services', HERO, [
-      ['svl', 'service_list', { heading: true }],
-    ]),
-    page('projects', 'Projects', SHORT_HERO, []),
     // No heading: the hero shows the page name, edited as the title.
-    page('updates', 'Updates', { eyebrow: true, intro: true }, []),
-    page('contact', 'Contact', SHORT_HERO, [
+    page('updates', 'Updates', { eyebrow: true, intro: true, hero_colour: 'Gold' }, []),
+    page('contact', 'Contact', { ...SHORT_HERO, hero_colour: 'Charcoal' }, [
       ['cf', 'contact_form', { heading: true, body: 'pt', ...link }],
     ]),
   ];
   for (const entry of pages) await upsert(call, 'pages', entry);
 
-  console.log('Fixture ready: 7 pages, 2 projects, 2 updates, 1 service, 2 supports.');
+  console.log(`Fixture ready: ${pages.length} pages, ${cells.length} cells, 2 updates.`);
 }
 
 /** Creates or updates the entry with this slug, then publishes it. Returns its ID. */

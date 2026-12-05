@@ -3,19 +3,19 @@
  * An update: docs/relaunch/mockups/pages/update.html. Compact gold hero with
  * "Update", the date and the byline, then the article column: the excerpt as
  * the lead, the cover, the body (RichText, C2) and the end block with the
- * linked project's card and the link back to the index.
+ * linked cell's card and the link back to the index.
  *
  * Rendered on demand and cached under the `/updates/[...slug]` route rule
  * (docs/relaunch/architecture.md, Rendering per route, Caching). The entry
- * and its `project` reference come from one getEmDashEntry() call
+ * and its `cell` reference come from one getEmDashEntry() call
  * (`references`, https://docs.emdashcms.com/guides/querying-content/), so a
- * preview link shows the draft, and its cache hint also names the project it
+ * preview link shows the draft, and its cache hint also names the cell it
  * shows. The date is the entry's `publishedAt`; the author is EmDash's
  * bylines (`data.bylines`, hydrated by the query; emdash 1.5.0
  * src/query.ts).
  *
  * Missing content (issues.md, C7 notes): no date, byline, excerpt, cover,
- * body or project, no element for it. The end block always keeps the link
+ * body or cell, no element for it. The end block always keeps the link
  * to all updates.
  */
 import { decodeSlug, getEmDashEntry } from 'emdash';
@@ -24,7 +24,7 @@ import BaseLayout from '../../layouts/BaseLayout.astro';
 import PageHero from '../../components/PageHero.astro';
 import WaveDivider from '../../components/WaveDivider.astro';
 import ImageSlot from '../../components/ImageSlot.astro';
-import ProjectCard from '../../components/ProjectCard.astro';
+import CellCard from '../../components/CellCard.astro';
 import RichText from '../../components/rich-text/RichText.astro';
 import { bylineNames, formatUpdateDate } from '../../utils/updates';
 import '../../styles/parts/sec.css';
@@ -35,13 +35,13 @@ if (!slug) {
   return Astro.rewrite('/404');
 }
 const { entry: update, cacheHint, error } = await getEmDashEntry('updates', slug, {
-  references: { project: true },
+  references: { cell: true },
 });
 if (error) throw error;
 if (!update) {
   return Astro.rewrite('/404');
 }
-// Tags the response with this entry and its project, so publishing either
+// Tags the response with this entry and its cell, so publishing either
 // purges the cached page (B6, #33).
 if (Astro.cache?.enabled) Astro.cache.set(cacheHint);
 
@@ -49,7 +49,7 @@ const { data } = update;
 const title = data.title || 'Update';
 const date = data.publishedAt;
 const author = bylineNames(data.bylines);
-const project = update.references?.project.entries[0] ?? null;
+const cell = update.references?.cell.entries[0] ?? null;
 // Categories and tags come with the entry (`data.terms`,
 // https://docs.emdashcms.com/guides/taxonomies/#display-an-entrys-terms).
 const [category] = data.terms?.category ?? [];
@@ -98,10 +98,10 @@ const ref = (field: string) => fieldRef(update.edit, field);
               ))}
             </ul>
           )}
-          {project && (
+          {cell && (
             <>
-              <p class="caps">About the project</p>
-              <ProjectCard project={project} coverRatio="3 / 1" />
+              <p class="caps">About the cell</p>
+              <CellCard cell={cell} coverRatio="3 / 1" />
             </>
           )}
           <a class="more" href="/updates/"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6" /></svg> All updates</a>
@@ -140,7 +140,7 @@ const ref = (field: string) => fieldRef(update.edit, field);
   /* `contain: size` keeps a real cover's own height out of the frame's size,
      so the frame's aspect-ratio alone sets its height, as with the
      placeholder (https://developer.mozilla.org/en-US/docs/Web/CSS/contain);
-     the same rule as the project card's cover in ProjectCard.astro. */
+     the same rule as the cell card's cover in CellCard.astro. */
   .article__cover :global(.has-image) {
     contain: size;
   }

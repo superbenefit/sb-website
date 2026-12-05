@@ -1,6 +1,6 @@
 ---
 /**
- * Latest updates: the three newest updates, each with its project. With no
+ * Latest updates: the three newest updates, each with its cell. With no
  * updates the section still shows, holding the editor's "no updates" text.
  */
 import { getEmDashCollection, getEmDashReferences, sanitizeHref } from 'emdash';
@@ -23,15 +23,15 @@ const place = (value as Placed<PageLayoutLatestUpdatesBlock>).__place;
 const latest = await getEmDashCollection('updates', { limit: 3, orderBy: { published_at: 'desc' } });
 if (latest.error) throw latest.error;
 const hints: (CacheHint | undefined)[] = [latest.cacheHint];
-// Each update's project: one page of its `project` reference field
+// Each update's cell: one page of its `cell` reference field
 // (https://docs.emdashcms.com/guides/querying-content/#paginate-a-reference-field).
 const updates: EntryItem[] = await Promise.all(
   latest.entries.map(async ({ data, edit }) => {
-    const refs = await getEmDashReferences<{ title: string; slug: string | null }>('updates', data.id, 'project', { limit: 1 });
+    const refs = await getEmDashReferences<{ title: string; slug: string | null }>('updates', data.id, 'cell', { limit: 1 });
     if (refs.error) throw refs.error;
     hints.push(refs.cacheHint);
-    const projectEntry = refs.entries[0];
-    const project = projectEntry?.data;
+    const cellEntry = refs.entries[0];
+    const cell = cellEntry?.data;
     const [category] = data.terms?.category ?? [];
     return {
       href: `/updates/${data.slug ?? data.id}/`,
@@ -40,7 +40,7 @@ const updates: EntryItem[] = await Promise.all(
       excerpt: data.excerpt,
       cover: data.cover,
       edit,
-      project: project?.slug ? { title: project.title, href: `/projects/${project.slug}/`, edit: projectEntry.edit } : null,
+      cell: cell?.slug ? { title: cell.title, href: `/cells/${cell.slug}/`, edit: cellEntry.edit } : null,
       category: category ? { label: category.label, href: `/updates/?category=${encodeURIComponent(category.slug)}` } : null,
     };
   }),

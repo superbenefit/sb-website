@@ -1,0 +1,50 @@
+---
+/**
+ * Every page that is a `pages` entry, at /{slug}/ (issue #104): About, Cells,
+ * Services, Contact and any page an editor adds. EmDash's page layouts guide
+ * renders a pages collection with one route and lets a `select` field choose
+ * the look (https://docs.emdashcms.com/guides/page-layouts/); here that field
+ * is the hero colour (src/utils/sections.ts). Built to the page mockups in
+ * docs/relaunch/mockups/pages/ (about, accelerator, services, contact).
+ *
+ * The page is its hero, then its sections (the Sections field, seed/seed.json
+ * `blockTypes`) in the editor's order. The closing band's first button repeats
+ * the hero's button when it has one. A page with a contact form section loads
+ * Turnstile early and leads its closing band with the band's own link, as the
+ * contact mockup does.
+ *
+ * Other routes come first (https://docs.astro.build/en/guides/routing/#route-priority-order):
+ * `/` (the entry `home`, which /home redirects to), /updates/ (the entry
+ * `updates` heads it) and the configured redirects in astro.config.mjs. A slug
+ * with no published entry renders the 404 page; a draft opens with its preview
+ * link (https://docs.emdashcms.com/guides/preview/).
+ */
+import { decodeSlug } from 'emdash';
+import BaseLayout from '../layouts/BaseLayout.astro';
+import PageSections from '../components/blocks/PageSections.astro';
+import { getPageSections } from '../utils/sections';
+
+const slug = decodeSlug(Astro.params.slug);
+const page = slug ? await getPageSections(slug, { fallback: slug }) : null;
+if (!page?.entry) {
+  return Astro.rewrite('/404');
+}
+if (Astro.cache?.enabled && page.cacheHint) Astro.cache.set(page.cacheHint);
+const button = page.hero.button_label && page.hero.button_url ? page.hero : undefined;
+const hasContactForm = page.sections.some((section) => section._type === 'contact_form');
+---
+
+<BaseLayout
+  title={page.title}
+  description={page.description || page.title}
+  seo={page.entry}
+  collection="pages"
+  bandFrom={page.lastTone}
+  bandLabel={button?.button_label ?? undefined}
+  bandLabelRef={button?.ref('button_label')}
+  bandHref={button?.button_url ?? undefined}
+  bandLead={hasContactForm ? 'band' : undefined}
+  preconnect={hasContactForm ? ['https://challenges.cloudflare.com'] : undefined}
+>
+  <PageSections page={page} />
+</BaseLayout>
