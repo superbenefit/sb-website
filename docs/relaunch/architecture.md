@@ -101,12 +101,12 @@ Site settings in the seed (D2, #47; `settings` in [seed files](https://docs.emda
 | Block type | Fields | Shows |
 | --- | --- | --- |
 | `text_section` | section label, heading, text, link text and link, background (Cream or Charcoal) | a label and heading beside a column of text |
-| `offer_panel` | who it is for, heading, introduction, what you get (list), what it costs, button text and link | one coloured panel; panels placed one after another sit side by side (the home page's two) |
-| `cell_showcase` | heading, link text and link | the cells marked "Show on the home page" |
+| `offer_panel` | who it is for, heading, introduction, we provide (list), you provide, button text and link | one coloured panel; panels placed one after another sit side by side (the home page's two) |
+| `cell_showcase` | heading, introduction, how cells work (list: name, short description), link text and link | what cells are and how they work, then a moving row of the logos of the cells marked "Show on the home page" |
 | `latest_updates` | heading, link text and link, heading and text for when there are none | the three newest updates |
 | `item_list` | heading, note, items (name, short line, more detail) | a list of named items written on the page itself |
 | `cell_list` | heading, note | every published cell, by Position and then name (the Cells page) |
-| `service` | heading above the services, name, who it is for, what you get (list), terms, details | one service; services placed one after another are one list under the first one's heading, and go out as schema.org `Service` |
+| `service` | heading above the services, name, who it is for, we provide (list), terms, details | one service; services placed one after another are one list under the first one's heading, and go out as schema.org `Service` |
 | `contact_form` | heading, text, link text and link | the contact form with the text beside it |
 
 Field slugs follow the guide's [layout conventions](https://docs.emdashcms.com/guides/blocks/#name-fields-for-the-editor-layout): `{base}_label` and `{base}_url` share one row, a slug with "label" or "eyebrow" is never the headline, a one-string list is a type-in list. `src/utils/sections.ts` reads a page and tells the hero and each section the colour above it, so the wave between two sections is drawn from their colours; `PageSections.astro` renders the hero, then the sections with EmDash's `<Blocks>`. Colours are not editor fields except the text section's background. `/updates/` renders its page's sections and then its list. The closing band's first button repeats the page hero's button when it has one. Adding a block type means a component in `PageSections.astro` first, then the type in the seed and in the live schema.
@@ -119,7 +119,7 @@ A service is a section, not an entry, because an EmDash repeater takes neither r
 
 **Sections** ([guide](https://docs.emdashcms.com/guides/sections/)): three reusable pieces of text an editor inserts into any rich text field with `/section` and then edits as their own copy: `contact-prompt`, `discord-prompt`, `accelerator-prompt`. The closing band stays a widget area, because that guide says to "use a widget area when one centrally managed value should update everywhere it appears".
 
-**schema.org**: the Service section's fields map onto [Service](https://schema.org/Service): name, audience, serviceOutput, termsOfService, provider. The labels are the mockup's ("Who it is for", "What you get", "Terms"). `Service.astro` writes the services of a list as an `ItemList` of `Service`; a cell page writes an [Organization](https://schema.org/Organization) that is `memberOf` SuperBenefit (name, description, url, sameAs, location). Updates keep EmDash's own `BlogPosting`. No price, area or rating fields.
+**schema.org**: the Service section's fields map onto [Service](https://schema.org/Service): name, audience, serviceOutput, termsOfService, provider. The labels are the mockup's ("Who it is for", "We provide", "Terms"). `Service.astro` writes the services of a list as an `ItemList` of `Service`; a cell page writes an [Organization](https://schema.org/Organization) that is `memberOf` SuperBenefit (name, description, url, sameAs, location). Updates keep EmDash's own `BlogPosting`. No price, area or rating fields.
 
 **Admin**: each collection has a description, an icon, a sidebar position and list columns (`admin.listColumns`); `updates` lists by publication date (`dateField`).
 

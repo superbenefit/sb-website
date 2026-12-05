@@ -70,7 +70,7 @@
     {
       "slug": "offer_panel",
       "label": "Offer panel",
-      "description": "A coloured panel for one offer: who it is for, what they get and what it costs. Panels placed one after another sit side by side.",
+      "description": "A coloured panel for one offer: who it is for, what we provide and what they provide. Panels placed one after another sit side by side.",
       "icon": "columns",
       "category": "Page sections",
       "currentVersion": 1,
@@ -96,7 +96,7 @@
             },
             {
               "slug": "items",
-              "label": "What you get",
+              "label": "We provide",
               "type": "repeater",
               "validation": {
                 "subFields": [
@@ -111,7 +111,7 @@
             },
             {
               "slug": "cost",
-              "label": "What it costs",
+              "label": "You provide",
               "type": "string"
             },
             {
@@ -130,8 +130,8 @@
     },
     {
       "slug": "cell_showcase",
-      "label": "Featured cells",
-      "description": "The cells marked \"Show on the home page\", with their covers.",
+      "label": "Cells",
+      "description": "What cells are and how they work, with a moving row of the logos of the cells marked \"Show on the home page\".",
       "icon": "star",
       "category": "Page sections",
       "currentVersion": 1,
@@ -143,6 +143,31 @@
               "slug": "heading",
               "label": "Heading",
               "type": "string"
+            },
+            {
+              "slug": "intro",
+              "label": "Introduction",
+              "type": "text"
+            },
+            {
+              "slug": "points",
+              "label": "How cells work",
+              "type": "repeater",
+              "validation": {
+                "subFields": [
+                  {
+                    "slug": "title",
+                    "label": "Name",
+                    "type": "string",
+                    "required": true
+                  },
+                  {
+                    "slug": "text",
+                    "label": "Short description",
+                    "type": "text"
+                  }
+                ]
+              }
             },
             {
               "slug": "link_label",
@@ -302,7 +327,7 @@
             },
             {
               "slug": "deliverables",
-              "label": "What you get",
+              "label": "We provide",
               "type": "repeater",
               "validation": {
                 "subFields": [

@@ -125,7 +125,7 @@ async function main() {
       ['t', 'text_section', { section_label: true, heading: true, body: 'pt', ...link, background: 'Cream' }],
       ['o1', 'offer_panel', { eyebrow: true, heading: true, text: true, items, cost: true, button_label: true, button_url: '/services/' }],
       ['o2', 'offer_panel', { eyebrow: true, heading: true, text: true, items, cost: true, button_label: true, button_url: '/cells/' }],
-      ['cs', 'cell_showcase', { heading: true, ...link, link_url: '/cells/' }],
+      ['cs', 'cell_showcase', { heading: true, intro: true, points: (sub) => [0, 1].map((i) => ({ title: `Point ${i} ${sub(`${i}.title`)}`, text: `Text ${i} ${sub(`${i}.text`)}` })), ...link, link_url: '/cells/' }],
       ['lu', 'latest_updates', { heading: true, ...link, link_url: '/updates/', empty_heading: true, empty_text: true }],
     ]),
     page('about', 'About', { ...HERO, hero_colour: 'Black', hero_logo: true }, [

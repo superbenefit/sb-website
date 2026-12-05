@@ -39,6 +39,8 @@ export interface PageLayoutCellShowcaseV1Block {
   _version: 1;
   _key: string;
   "heading"?: string | null;
+  "intro"?: string | null;
+  "points"?: { "title": string; "text"?: string | null }[] | null;
   "link_label"?: string | null;
   "link_url"?: string | null;
 }
