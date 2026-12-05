@@ -8,19 +8,19 @@
  *
  * The hero is fields of the page, not a section (issue #102): EmDash's visual
  * editor saves only top-level fields from the page, so these are edited in
- * place. A page not yet moved by scripts/migrate/hero-to-page-fields.mjs
- * still has a `hero` block in its sections; until then that block is its
- * hero. With no heading the hero shows the page's name.
+ * place. With no heading the hero shows the page's name.
  *
- * Colours stay in the templates. A section's own colour comes from its type
- * (and, for a text section, its Background setting); a hero takes the colour
- * its route gives it.
+ * Colours stay in the templates. The hero's colour is the page's "Hero
+ * colour" field, one of a fixed list (issue #104, the select field of
+ * https://docs.emdashcms.com/guides/page-layouts/); the home page has its own
+ * hero. A section's own colour comes from its type (and, for a text section,
+ * its Background setting).
  */
 import { getEmDashEntry } from 'emdash';
 import type { CacheHint, ContentEntry, EditProxy } from 'emdash';
-import { blockRefs, fieldRef } from './edit';
+import { fieldRef } from './edit';
 import type { EditAttrs } from './edit';
-import type { Page, PageLayoutBlock, PageLayoutHeroBlock, PageLayoutOfferPanelBlock } from '../../emdash-env';
+import type { Page, PageLayoutBlock } from '../../emdash-env';
 
 export type HeroVariant = 'home' | 'black' | 'charcoal' | 'gold' | 'green' | 'orange' | 'red';
 export type Tone = 'black' | 'charcoal' | 'cream' | 'gold' | 'green' | 'orange' | 'red' | 'doors';
@@ -34,10 +34,13 @@ export interface Place {
   /** Colour of the section below, or null for the last section. */
   after: Tone | null;
   hero: HeroVariant;
-  /** Show the wordmark beside the hero text (About). */
+  /** Show the wordmark beside the hero text (the page's "Show the SuperBenefit logo" box). */
   heroArt: boolean;
-  /** Offer panels that follow this one directly; they render side by side. */
-  group?: PageLayoutOfferPanelBlock[];
+  /**
+   * Blocks of the same type that follow this one directly, for the types that
+   * render together (GROUPED): offer panels side by side, services in one list.
+   */
+  group?: SectionBlock[];
   /**
    * The page entry's visual editing proxy, for the section's field refs
    * (`src/utils/edit.ts`, `blockRefs`). <Blocks> passes a block component only
@@ -47,8 +50,21 @@ export interface Place {
   edit?: EditProxy;
 }
 
-/** A section: any block but a hero, which is the page's own fields (see above). */
-export type SectionBlock = Exclude<PageLayoutBlock, { _type: 'hero' }>;
+/** A section: one block of the page's Sections field. */
+export type SectionBlock = PageLayoutBlock;
+
+/** Block types whose consecutive blocks render as one section (Place.group). */
+const GROUPED = new Set<SectionBlock['_type']>(['offer_panel', 'service']);
+
+/** The "Hero colour" field's options (seed/seed.json) and the hero each gives. */
+const HERO_COLOURS: Record<NonNullable<Page['hero_colour']>, Exclude<HeroVariant, 'home'>> = {
+  Black: 'black',
+  Charcoal: 'charcoal',
+  Green: 'green',
+  Orange: 'orange',
+  Red: 'red',
+  Gold: 'gold',
+};
 
 export type Placed<T extends SectionBlock = SectionBlock> = T & { __place: Place };
 
@@ -96,7 +112,7 @@ function toneOf(block: SectionBlock): Tone {
       return block.background === 'Charcoal' ? 'charcoal' : 'cream';
     case 'offer_panel':
       return 'doors';
-    case 'project_showcase':
+    case 'cell_showcase':
       return 'charcoal';
     default:
       return 'cream';
@@ -106,7 +122,7 @@ function toneOf(block: SectionBlock): Tone {
 /** Places the sections that follow the hero, whose place is `hero`. */
 export function placeSections(
   layout: readonly SectionBlock[],
-  options: { hero: HeroVariant; heroArt?: boolean; edit?: EditProxy },
+  options: { hero: HeroVariant; heroArt: boolean; edit?: EditProxy },
   hero: Place,
 ): Pick<PageSections, 'sections' | 'lastTone' | 'lastBands'> {
   const sections: Placed[] = [];
@@ -114,15 +130,15 @@ export function placeSections(
   let bands = darkHero(hero.tone);
   for (const block of layout) {
     const last = sections.at(-1);
-    if (block._type === 'offer_panel' && last?._type === 'offer_panel') {
+    if (GROUPED.has(block._type) && last?._type === block._type) {
       last.__place.group!.push(block);
       continue;
     }
     const tone = toneOf(block);
     if (last) last.__place.after = tone;
     else hero.after = tone;
-    const place: Place = { before, bands, tone, after: null, hero: options.hero, heroArt: options.heroArt ?? false, edit: options.edit };
-    if (block._type === 'offer_panel') place.group = [];
+    const place: Place = { before, bands, tone, after: null, hero: options.hero, heroArt: options.heroArt, edit: options.edit };
+    if (GROUPED.has(block._type)) place.group = [];
     sections.push({ ...block, __place: place });
     before = tone;
     bands = false;
@@ -137,45 +153,33 @@ function darkHero(tone: Tone): boolean {
   return tone === 'black' || tone === 'charcoal';
 }
 
-/** Reads a `pages` entry and places its hero and sections. `fallback` is the title of a page with no entry. */
-export async function getPageSections(
-  slug: string,
-  options: { hero: HeroVariant; heroArt?: boolean; fallback: string },
-): Promise<PageSections> {
+/**
+ * Reads a `pages` entry and places its hero and sections. `fallback` is the
+ * title of a page with no entry; `home` gives the home page its own hero.
+ */
+export async function getPageSections(slug: string, options: { fallback: string; home?: boolean }): Promise<PageSections> {
   const { entry, cacheHint, error } = await getEmDashEntry('pages', slug);
   if (error) throw error;
   const data = entry?.data;
   const edit = entry?.edit;
-  const blocks = Array.isArray(data?.layout) ? data.layout : [];
-  const isHero = (block: PageLayoutBlock): block is PageLayoutHeroBlock => block._type === 'hero';
-  const legacy = blocks.find(isHero);
   const name = data?.title || options.fallback;
+  const variant: HeroVariant = options.home ? 'home' : HERO_COLOURS[data?.hero_colour ?? 'Black'] ?? 'black';
+  const heroArt = !options.home && data?.hero_logo === true;
 
-  const tone = heroTone(options.hero);
-  const place: Place = { before: null, bands: false, tone, after: null, hero: options.hero, heroArt: options.heroArt ?? false, edit };
-  let hero: Hero;
-  if (legacy) {
-    // Not moved yet: the hero section, edited in the admin. It wins over the
-    // fields while it exists: a database set up before the move may hold old,
-    // unrelated values in fields of the same names (staging's `eyebrow` and
-    // `intro`), which the migration overwrites when it removes the section.
-    const ref = blockRefs(edit, 'layout', legacy._key);
-    hero = { ...legacy, heading: legacy.heading || name, ref: (field) => ref(...(field ? [field] : [])), place };
-  } else if (data) {
-    // The page's own fields, edited in place; an empty heading shows the page name.
-    hero = {
-      ...Object.fromEntries(HERO_FIELDS.map((field) => [field, data[field]])),
-      heading: data.heading || name,
-      ref: (field) => (field === 'heading' && !data.heading ? fieldRef(edit, 'title') : field ? fieldRef(edit, field) : {}),
-      place,
-    };
-  } else {
-    // No entry: the fallback name, with nothing to edit.
-    hero = { heading: name, ref: () => ({}), place };
-  }
+  const place: Place = { before: null, bands: false, tone: heroTone(variant), after: null, hero: variant, heroArt, edit };
+  // The page's own fields, edited in place; an empty heading shows the page
+  // name. With no entry, the fallback name, with nothing to edit.
+  const hero: Hero = data
+    ? {
+        ...Object.fromEntries(HERO_FIELDS.map((field) => [field, data[field]])),
+        heading: data.heading || name,
+        ref: (field) => (field === 'heading' && !data.heading ? fieldRef(edit, 'title') : field ? fieldRef(edit, field) : {}),
+        place,
+      }
+    : { heading: name, ref: () => ({}), place };
 
-  // A `hero` block is retired once the page is moved; it is never a section.
-  const placed = placeSections(blocks.filter((block): block is SectionBlock => !isHero(block)), { ...options, edit }, place);
+  const blocks = Array.isArray(data?.layout) ? data.layout : [];
+  const placed = placeSections(blocks, { hero: variant, heroArt, edit }, place);
   return {
     entry: entry ?? null,
     cacheHint,
@@ -185,3 +189,4 @@ export async function getPageSections(
     description: hero.intro || '',
   };
 }
+

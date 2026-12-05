@@ -6,7 +6,7 @@ import { getUpdatesPage, readUpdatesQuery } from '../../utils/updates';
 // Rendered on demand and cached under the `/updates` route rule
 // (docs/relaunch/architecture.md, Rendering per route, Caching). Later pages
 // are /updates/page/{n}/ (src/pages/updates/page/[page].astro). The query
-// string carries the search, project filter and sort (src/utils/updates.ts).
+// string carries the search, cell filter and sort (src/utils/updates.ts).
 const query = readUpdatesQuery(Astro.url);
 const data = await getUpdatesPage(1, query);
 ---
@@ -16,7 +16,7 @@ const data = await getUpdatesPage(1, query);
   page={1}
   totalPages={data.totalPages}
   total={data.total}
-  projects={data.projects}
+  cells={data.cells}
   categories={data.categories}
   tag={data.tag}
   query={query}

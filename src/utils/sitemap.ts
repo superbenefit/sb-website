@@ -10,10 +10,9 @@
  * guide: "published, not deleted, have a slug, and are not hidden from
  * search engines", routable collections with SEO), with the site's canonical
  * URLs: a trailing slash, and the `pages` entry `home` at `/` instead of its
- * pattern URL `/home` (a 301 to `/`, src/pages/home.astro). One difference:
- * a `pages` entry is listed only when the site has a route for its slug
- * (PAGE_ROUTES); the built-in lists every one at `/{slug}`, which answers 404
- * for a slug with no page.
+ * pattern URL `/home` (a 301 to `/`, src/pages/home.astro). Every other
+ * `pages` entry has its page at `/{slug}/` (src/pages/[slug].astro; the entry
+ * `updates` heads /updates/), as its URL pattern says.
  *
  * Read through EmDash's public query API only:
  * - getEmDashCollection() gives the published entries (status defaults to
@@ -40,26 +39,13 @@ import type { CacheHint } from 'emdash';
 import { env } from 'cloudflare:workers';
 
 /**
- * The `pages` entries the site has a route for, and that route. Every other
- * `pages` slug has no page (src/pages has no catch-all), so it is not listed.
- */
-const PAGE_ROUTES: Record<string, string> = {
-  home: '/', // src/pages/index.astro; /home 301s to / (src/pages/home.astro)
-  about: '/about/',
-  accelerator: '/accelerator/',
-  contact: '/contact/',
-  projects: '/projects/', // the hero of src/pages/projects/index.astro
-  services: '/services/', // src/pages/services/index.astro
-  updates: '/updates/', // the hero of src/components/UpdatesIndex.astro
-};
-
-/**
  * The routable collections with SEO (seed/seed.json) and each entry's
- * canonical path, or null when the site has no route for the entry.
+ * canonical path.
  */
 export const SITEMAP_COLLECTIONS = {
-  pages: (slug) => (Object.hasOwn(PAGE_ROUTES, slug) ? PAGE_ROUTES[slug] : null),
-  projects: (slug) => `/projects/${encodeURIComponent(slug)}/`,
+  // src/pages/index.astro; /home 301s to / (src/pages/home.astro).
+  pages: (slug) => (slug === 'home' ? '/' : `/${encodeURIComponent(slug)}/`),
+  cells: (slug) => `/cells/${encodeURIComponent(slug)}/`,
   updates: (slug) => `/updates/${encodeURIComponent(slug)}/`,
 } satisfies Record<string, (slug: string) => string | null>;
 

@@ -34,8 +34,8 @@ interface Props {
   totalPages: number;
   /** Updates that match the search and filter. */
   total: number;
-  /** Projects offered in the filter. */
-  projects: { slug: string; title: string }[];
+  /** Cells offered in the filter. */
+  cells: { slug: string; title: string }[];
   /** Categories offered in the filter. */
   categories: { slug: string; label: string }[];
   /** The tag the list is narrowed to, if any. */
@@ -44,9 +44,9 @@ interface Props {
   cacheHints: CacheHint[];
 }
 
-const { items, page, totalPages, total, projects, categories, tag, query, cacheHints } = Astro.props;
+const { items, page, totalPages, total, cells, categories, tag, query, cacheHints } = Astro.props;
 
-const pageEntry = await getPageSections('updates', { hero: 'gold', fallback: 'Updates' });
+const pageEntry = await getPageSections('updates', { fallback: 'Updates' });
 const pageHint = pageEntry.cacheHint;
 // A search can be any text, so its results are not stored in the cache; the
 // filter and sort have a fixed set of values and are cached like the plain list.
@@ -58,9 +58,9 @@ if (Astro.cache?.enabled) {
 const title = pageEntry.title;
 
 const search = updatesQueryString(query);
-const narrowed = Boolean(query.q || query.project || query.category || query.tag);
+const narrowed = Boolean(query.q || query.cell || query.category || query.tag);
 const pageHref = (n: number) => `${n <= 1 ? '/updates/' : `/updates/page/${n}/`}${search}`;
-const chosenProject = projects.find((project) => project.slug === query.project);
+const chosenCell = cells.find((cell) => cell.slug === query.cell);
 const chosenCategory = categories.find((category) => category.slug === query.category);
 const newer = page > 1 ? pageHref(page - 1) : null;
 const older = page < totalPages ? pageHref(page + 1) : null;
@@ -88,13 +88,13 @@ const older = page < totalPages ? pageHref(page + 1) : null;
           </div>
         </div>
         <div class="tools__filters">
-          {projects.length > 0 && (
+          {cells.length > 0 && (
             <div class="tools__field">
-              <label class="caps" for="updates-project">Project</label>
-              <select id="updates-project" name="project" data-submit-on-change>
-                <option value="">All projects</option>
-                {projects.map((project) => (
-                  <option value={project.slug} selected={project.slug === query.project}>{project.title}</option>
+              <label class="caps" for="updates-cell">Cell</label>
+              <select id="updates-cell" name="cell" data-submit-on-change>
+                <option value="">All cells</option>
+                {cells.map((cell) => (
+                  <option value={cell.slug} selected={cell.slug === query.cell}>{cell.title}</option>
                 ))}
               </select>
             </div>
@@ -127,7 +127,7 @@ const older = page < totalPages ? pageHref(page + 1) : null;
           {query.q && <> matching “{query.q}”</>}
           {chosenCategory && <> in {chosenCategory.label}</>}
           {tag && <> tagged {tag.label}</>}
-          {chosenProject && <> about {chosenProject.title}</>}.
+          {chosenCell && <> about {chosenCell.title}</>}.
           {' '}<a href={`/updates/${query.sort === 'oldest' ? '?sort=oldest' : ''}`}>Clear</a>
         </p>
       )}
@@ -136,12 +136,12 @@ const older = page < totalPages ? pageHref(page + 1) : null;
       ) : narrowed ? (
         <div class="empty">
           <h3>No updates match</h3>
-          <p>Try other words, or another project or category.</p>
+          <p>Try other words, or another cell or category.</p>
         </div>
       ) : (
         <div class="empty">
           <h3>No updates yet</h3>
-          <p>News from the projects and the network will be listed here.</p>
+          <p>News from the cells and the network will be listed here.</p>
         </div>
       )}
       {totalPages > 1 && (
@@ -164,7 +164,7 @@ const older = page < totalPages ? pageHref(page + 1) : null;
 </BaseLayout>
 
 <script>
-  // Choosing a project or a sort order applies it at once; without JavaScript
+  // Choosing a cell or a sort order applies it at once; without JavaScript
   // the form has an Apply button.
   document.addEventListener('change', (event) => {
     const target = event.target;

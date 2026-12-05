@@ -63,49 +63,48 @@ export default defineConfig({
       { protocol: 'https', hostname: '**.superbenefit.dev', pathname: '/_emdash/api/media/file/**' },
     ],
   },
-  // The old accelerator URLs, as Astro's configured redirects
-  // (https://docs.astro.build/en/guides/routing/#configured-redirects). They
-  // are in the build, not the database, so they work on any database with no
-  // data step (architecture.md, Rendering per route). The build writes them,
-  // in both slash forms, into dist/client/_redirects
-  // (@astrojs/cloudflare/dist/index.js, @astrojs/underscore-redirects), which
-  // Workers static assets answer before the Worker runs
-  // (https://developers.cloudflare.com/workers/static-assets/redirects/).
-  // `astro dev` answers them in Astro's handler instead, which uses
-  // `status` only when the destination is a route's own path, so there a GET
-  // gets 301 and other methods 308 (astro/dist/core/redirects/render.js).
+  // Old URLs, as Astro's configured redirects
+  // (https://docs.astro.build/en/guides/routing/#configured-redirects): the
+  // accelerator page is the cells page, and projects are cells (issue #104).
+  // They are in the build, not the database, so they work on any database with
+  // no data step. The build writes them, in both slash forms, into
+  // dist/client/_redirects (@astrojs/cloudflare/dist/index.js,
+  // @astrojs/underscore-redirects), which Workers static assets answer before
+  // the Worker runs (https://developers.cloudflare.com/workers/static-assets/redirects/),
+  // so they come before any page, a `pages` entry of the same slug included.
+  // `astro dev` answers them in Astro's handler instead, which uses `status`
+  // only when the destination is a route's own path, so there a GET gets 301
+  // and other methods 308 (astro/dist/core/redirects/render.js).
   redirects: {
-    '/support': { status: 301, destination: '/accelerator/' },
-    '/supports': { status: 301, destination: '/accelerator/' },
+    '/accelerator': { status: 301, destination: '/cells/' },
+    '/projects': { status: 301, destination: '/cells/' },
+    '/support': { status: 301, destination: '/cells/' },
+    '/supports': { status: 301, destination: '/cells/' },
   },
   // Patterns match the request path, with or without the trailing slash
-  // (trailingSlash 'ignore'). /projects/[slug] shows the project's updates,
-  // so it is tagged with both collections. /home has no rule: it is a 301 to /
-  // that calls Astro.cache.set(false). /support and /supports have none
-  // either: they are the configured `redirects` above, answered before any
-  // page renders.
+  // (trailingSlash 'ignore'). /cells/[slug] shows the cell's updates, so it is
+  // tagged with both collections. /home has no rule: it is a 301 to / that
+  // calls Astro.cache.set(false). The `redirects` above have none either: they
+  // are answered before any page renders.
   // These tags are the baseline for each route's usual sections. A page
   // section that reads a collection also passes its cache hint to
   // Astro.cache.set() (src/components/blocks/), so a section an editor adds to
-  // another page still purges that page on publish.
+  // any page still purges that page on publish.
   routeRules: {
-    '/': rule(['pages', 'projects', 'updates']),
-    '/about': rule(['pages']),
-    '/accelerator': rule(['pages', 'supports']),
-    '/contact': rule(['pages']),
-    '/projects': rule(['pages', 'projects']),
-    '/projects/[slug]': rule(['projects', 'updates']),
-    '/services': rule(['pages', 'services']),
-    // The index shows the `updates` pages entry and each update's project;
-    // an update shows its project's card.
-    '/updates': rule(['pages', 'updates', 'projects']),
-    '/updates/page/[page]': rule(['pages', 'updates', 'projects']),
-    '/updates/[...slug]': rule(['updates', 'projects']),
+    '/': rule(['pages', 'cells', 'updates']),
+    // Every other `pages` entry (src/pages/[slug].astro): About, Cells,
+    // Services, Contact and any page an editor adds.
+    '/[slug]': rule(['pages', 'cells', 'updates']),
+    '/cells/[slug]': rule(['cells', 'updates']),
+    // The index shows the `updates` pages entry and each update's cell;
+    // an update shows its cell's card.
+    '/updates': rule(['pages', 'updates', 'cells']),
+    '/updates/page/[page]': rule(['pages', 'updates', 'cells']),
+    '/updates/[...slug]': rule(['updates', 'cells']),
     // The site's own sitemap routes (src/pages/sitemap*.xml.ts), which list
-    // the routable collections with SEO (src/utils/sitemap.ts). services and
-    // supports are not routable (seed/seed.json), so not listed.
-    '/sitemap.xml': rule(['pages', 'projects', 'updates']),
-    '/sitemap-[collection].xml': rule(['pages', 'projects', 'updates']),
+    // the routable collections with SEO (src/utils/sitemap.ts).
+    '/sitemap.xml': rule(['pages', 'cells', 'updates']),
+    '/sitemap-[collection].xml': rule(['pages', 'cells', 'updates']),
   },
   integrations: [
     react(), // Required: the admin UI is a React app

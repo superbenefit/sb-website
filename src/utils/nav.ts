@@ -5,8 +5,8 @@
  *
  * Pages render on demand with `trailingSlash: 'ignore'`, so `/about` and
  * `/about/` are the same page; both sides are compared without the trailing
- * slash. A child path counts as active (`/projects/acme/` marks
- * `/projects/`), as the mockups show for the project page. `/` is active only
+ * slash. A child path counts as active (`/cells/acme/` marks
+ * `/cells/`), as the mockups show for the project page. `/` is active only
  * on `/`. Links with a #fragment and links to other sites are never active.
  */
 export function isNavLinkActive(currentPath: string, href: string): boolean {

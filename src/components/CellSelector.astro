@@ -1,6 +1,6 @@
 ---
 /**
- * The home page project selector: the `sel` rules in
+ * The home page cell selector: the `sel` rules in
  * docs/relaunch/mockups/mockups.css, with the behaviour of
  * docs/relaunch/mockups/project-selector.reference.js and the owner's
  * template for it (docs/relaunch/mockups/README.md, "Project selector").
@@ -9,26 +9,26 @@
  *   place, summary and a link. Under 900 px it is an accordion.
  * - At 900 px and wider, without reduced motion, the orange bar under the
  *   active name fills over 7 seconds (CSS animation `sel-fill`); when it
- *   ends, the next project opens (the template's `onAnimationEnd` hand-off).
+ *   ends, the next cell opens (the template's `onAnimationEnd` hand-off).
  *   Hovering the selector pauses the fill (CSS).
  * - Pause stops and resumes auto-advance (`is-paused`); its label is Pause
  *   while playing and Play while paused, as in the template. Previous, next
- *   and choosing a name change the project and pause it.
+ *   and choosing a name change the cell and pause it.
  * - A counter shows the position. Under reduced motion there is no fill and
  *   the Pause button is hidden (CSS).
  * - Every panel sits in the same grid area at 900 px and wider, so the area
  *   is as tall as the tallest panel and nothing below moves.
  *
- * Without JavaScript: the first project is open; each name is a link to its
- * project page, so every project is reachable; the controls (which need
+ * Without JavaScript: the first cell is open; each name is a link to its
+ * cell page, so every cell is reachable; the controls (which need
  * JavaScript) stay hidden; and the selector starts `is-paused`, so the bar
  * does not fill towards an advance that would not come. The script turns the
  * names into the template's buttons, shows the controls and starts playing.
  *
  * The mockup's grid has four name rows (`repeat(4, auto) 1fr`, panel
  * `span 5`, controls in row 5). Here the count comes from the number of
- * projects (`--sel-n`): the panel spans every row (`1 / -1`) and the
- * controls take the last row (`-2`), which for four projects are the same
+ * cells (`--sel-n`): the panel spans every row (`1 / -1`) and the
+ * controls take the last row (`-2`), which for four cells are the same
  * lines as the mockup's.
  */
 import type { EditProxy, ImageValue } from 'emdash';
@@ -37,7 +37,7 @@ import ImageSlot from './ImageSlot.astro';
 import StatusBadge from './StatusBadge.astro';
 import Button from './Button.astro';
 
-export interface SelectorProject {
+export interface SelectorCell {
   href: string;
   title: string;
   summary: string;
@@ -45,53 +45,53 @@ export interface SelectorProject {
   location?: string;
   cover?: ImageValue | null;
   logo?: ImageValue | null;
-  /** The project's visual editing proxy (`entry.edit`): refs on each field in edit mode. */
+  /** The cell's visual editing proxy (`entry.edit`): refs on each field in edit mode. */
   edit?: EditProxy;
 }
 
 interface Props {
-  projects: SelectorProject[];
+  cells: SelectorCell[];
 }
 
-const { projects } = Astro.props;
-const n = projects.length;
+const { cells } = Astro.props;
+const n = cells.length;
 const arrow = 'M5 12h14M13 6l6 6-6 6';
 ---
 
 {n > 0 && (
   <div class="sel is-paused" data-sel>
     <ul class="sel__list" style={`--sel-n: ${n}`}>
-      {projects.map((project, i) => (
+      {cells.map((cell, i) => (
         <li class="sel__item">
-          <a class:list={['sel__name', { 'is-on': i === 0 }]} href={project.href} data-sel-name>
-            <span {...fieldRef(project.edit, 'title')}>{project.title}</span>
+          <a class:list={['sel__name', { 'is-on': i === 0 }]} href={cell.href} data-sel-name>
+            <span {...fieldRef(cell.edit, 'title')}>{cell.title}</span>
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d={arrow} /></svg>
             <span class="sel__bar"></span>
           </a>
-          <article class:list={['sel__panel', { 'is-on': i === 0 }]} {...project.edit}>
+          <article class:list={['sel__panel', { 'is-on': i === 0 }]} {...cell.edit}>
             <div class="sel__cover">
-              <ImageSlot image={project.cover} sizes="(min-width: 900px) 600px, 100vw" editRef={fieldRef(project.edit, 'cover')} />
+              <ImageSlot image={cell.cover} sizes="(min-width: 900px) 600px, 100vw" editRef={fieldRef(cell.edit, 'cover')} />
             </div>
             <div class="sel__body">
               <div class="sel__head">
-                <ImageSlot kind="logo" image={project.logo} sizes="56px" initial={project.title.trim().charAt(0).toUpperCase()} editRef={fieldRef(project.edit, 'logo')} />
+                <ImageSlot kind="logo" image={cell.logo} sizes="56px" initial={cell.title.trim().charAt(0).toUpperCase()} editRef={fieldRef(cell.edit, 'logo')} />
                 <p class="sel__meta">
-                  <StatusBadge status={project.status} />
-                  {project.location && <span class="caps" {...fieldRef(project.edit, 'location')}>{project.location}</span>}
+                  <StatusBadge status={cell.status} />
+                  {cell.location && <span class="caps" {...fieldRef(cell.edit, 'location')}>{cell.location}</span>}
                 </p>
               </div>
-              <p class="sel__sum" {...fieldRef(project.edit, 'summary')}>{project.summary}</p>
-              <Button href={project.href} variant="ink" arrow><span>View <span {...fieldRef(project.edit, 'title')}>{project.title}</span></span></Button>
+              <p class="sel__sum" {...fieldRef(cell.edit, 'summary')}>{cell.summary}</p>
+              <Button href={cell.href} variant="ink" arrow><span>View <span {...fieldRef(cell.edit, 'title')}>{cell.title}</span></span></Button>
             </div>
           </article>
         </li>
       ))}
       <li class="sel__ctl" hidden data-sel-ctl>
-        <button class="sel__step" type="button" aria-label="Previous project" data-sel-prev>
+        <button class="sel__step" type="button" aria-label="Previous cell" data-sel-prev>
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6" /></svg>
         </button>
         <span class="caps sel__count" data-sel-count>1 / {n}</span>
-        <button class="sel__step" type="button" aria-label="Next project" data-sel-next>
+        <button class="sel__step" type="button" aria-label="Next cell" data-sel-next>
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d={arrow} /></svg>
         </button>
         <button class="sel__toggle caps" type="button" aria-pressed="false" data-sel-toggle>
@@ -427,7 +427,7 @@ const arrow = 'M5 12h14M13 6l6 6-6 6';
      - The initial that stands in for a missing logo: in mockups.css the later
        .sel__head .logo-slot rule gives it a cream background, on which its
        cream letter cannot be seen. It keeps the charcoal background of
-       .logo-slot.logo-slot--initial here, as on the projects page. */
+       .logo-slot.logo-slot--initial here, as on the cells page. */
   .sel__sum {
     max-width: none;
   }

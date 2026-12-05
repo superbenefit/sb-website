@@ -15,12 +15,24 @@
  *   uses HTTPS_PROXY only with NODE_USE_ENV_PROXY=1.
  */
 
-/** Finishes setup if needed and returns the session cookies as `name=value` pairs. Local only. */
+/**
+ * Returns the session cookies as `name=value` pairs, finishing setup first on
+ * a database that is not set up. Local only.
+ *
+ * Setup is run only when needed: EmDash's setup bypass applies
+ * seed/seed.json to the database every time it runs (skipping what exists),
+ * which on a database with older content would add the seed's schema
+ * beside it (scripts/migrate/ expects the older schema as it is).
+ */
 export async function signIn(base) {
-  // Applies seed/seed.json on a database whose setup is not complete; harmless after.
-  await fetch(`${base}/_emdash/api/setup/dev-bypass`, { method: 'POST', headers: { 'X-EmDash-Request': '1' } });
-  const response = await fetch(`${base}/_emdash/api/auth/dev-bypass?redirect=/`, { redirect: 'manual' });
-  const cookies = response.headers.getSetCookie().map((cookie) => cookie.split(';')[0]);
+  const bypass = () => fetch(`${base}/_emdash/api/auth/dev-bypass?redirect=/`, { redirect: 'manual' });
+  const cookiesOf = (response) => response.headers.getSetCookie().map((cookie) => cookie.split(';')[0]);
+  const status = await fetch(`${base}/_emdash/api/setup/status`).then((r) => r.json()).catch(() => null);
+  if (status?.data?.needsSetup !== false) {
+    await fetch(`${base}/_emdash/api/setup/dev-bypass`, { method: 'POST', headers: { 'X-EmDash-Request': '1' } });
+  }
+  const response = await bypass();
+  const cookies = cookiesOf(response);
   if (cookies.length === 0) throw new Error(`Sign-in failed (${response.status}). Is \`npm run dev\` running at ${base}?`);
   return cookies;
 }

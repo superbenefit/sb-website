@@ -14,7 +14,7 @@ import type { EntryItem } from '../components/EntryList.astro';
 export const UPDATES_PER_PAGE = 6;
 
 type UpdateData = ContentEntry<InferCollectionData<'updates'>>;
-type ProjectData = InferCollectionData<'projects'>;
+type CellData = InferCollectionData<'cells'>;
 
 /** "November 22, 2026": the mockups' date form ("Month 00, 2026"). */
 export function formatUpdateDate(date: Date): string {
@@ -29,44 +29,44 @@ export function bylineNames(credits: ContentBylineCredit[] | undefined): string 
 }
 
 /**
- * The project an update links to, or null. The reference value is not part
+ * The cell an update links to, or null. The reference value is not part
  * of `data`; for a single entry it comes from getEmDashEntry's `references`,
  * for an entry in a list from getEmDashReferences (one query per entry: 1.5.0
  * offers `references` on getEmDashEntry only).
  */
-export async function getUpdateProject(
+export async function getUpdateCell(
   updateId: string,
-): Promise<{ project: ContentEntry<ProjectData> | null; cacheHint: CacheHint }> {
-  const { entries, cacheHint, error } = await getEmDashReferences<ProjectData>('updates', updateId, 'project', {
+): Promise<{ cell: ContentEntry<CellData> | null; cacheHint: CacheHint }> {
+  const { entries, cacheHint, error } = await getEmDashReferences<CellData>('updates', updateId, 'cell', {
     limit: 1,
   });
   if (error) throw error;
-  return { project: entries[0] ?? null, cacheHint: cacheHint ?? {} };
+  return { cell: entries[0] ?? null, cacheHint: cacheHint ?? {} };
 }
 
 /**
- * Which project each update links to, read from the projects' side: every
- * project's `updates` reference field lists the updates that link to it
+ * Which cell each update links to, read from the cells' side: every
+ * cell's `updates` reference field lists the updates that link to it
  * (https://docs.emdashcms.com/guides/relations/#see-what-links-to-an-entry).
- * One query for the projects, then one per project, however many updates
+ * One query for the cells, then one per cell, however many updates
  * there are.
  */
-export async function getUpdateProjects(): Promise<{
-  byUpdate: Map<string, ContentEntry<ProjectData>>;
+export async function getUpdateCells(): Promise<{
+  byUpdate: Map<string, ContentEntry<CellData>>;
   cacheHints: CacheHint[];
 }> {
-  const { entries: projects, cacheHint, error } = await getEmDashCollection('projects');
+  const { entries: cells, cacheHint, error } = await getEmDashCollection('cells');
   if (error) throw error;
   const cacheHints: CacheHint[] = [cacheHint];
-  const byUpdate = new Map<string, ContentEntry<ProjectData>>();
+  const byUpdate = new Map<string, ContentEntry<CellData>>();
   await Promise.all(
-    projects.map(async (project) => {
+    cells.map(async (cell) => {
       let cursor: string | undefined;
       do {
-        const page = await getEmDashReferences('projects', project.data.id, 'updates', { limit: 100, cursor });
+        const page = await getEmDashReferences('cells', cell.data.id, 'updates', { limit: 100, cursor });
         if (page.error) throw page.error;
         if (page.cacheHint) cacheHints.push(page.cacheHint);
-        for (const update of page.entries) byUpdate.set(update.id, project as ContentEntry<ProjectData>);
+        for (const update of page.entries) byUpdate.set(update.id, cell as ContentEntry<CellData>);
         cursor = page.nextCursor;
       } while (cursor);
     }),
@@ -74,8 +74,8 @@ export async function getUpdateProjects(): Promise<{
   return { byUpdate, cacheHints };
 }
 
-export function projectHref(project: ContentEntry<ProjectData>): string {
-  return `/projects/${project.data.slug ?? project.id}/`;
+export function cellHref(cell: ContentEntry<CellData>): string {
+  return `/cells/${cell.data.slug ?? cell.id}/`;
 }
 
 export function updateHref(update: UpdateData): string {
@@ -86,8 +86,8 @@ export function updateHref(update: UpdateData): string {
 export interface UpdatesQuery {
   /** Words to find in a title or excerpt. */
   q: string;
-  /** Slug of the project to show updates for; empty for all. */
-  project: string;
+  /** Slug of the cell to show updates for; empty for all. */
+  cell: string;
   /** Slug of the category to show updates in; empty for all. */
   category: string;
   /** Slug of the tag to show updates with; empty for all. Set by the tag links on an update. */
@@ -95,22 +95,22 @@ export interface UpdatesQuery {
   sort: 'newest' | 'oldest';
 }
 
-/** Reads `q`, `project`, `category`, `tag` and `sort` from a URL's query string; anything else is ignored. */
+/** Reads `q`, `cell`, `category`, `tag` and `sort` from a URL's query string; anything else is ignored. */
 export function readUpdatesQuery(url: URL): UpdatesQuery {
   return {
     q: (url.searchParams.get('q') ?? '').trim().slice(0, 100),
-    project: (url.searchParams.get('project') ?? '').trim().slice(0, 100),
+    cell: (url.searchParams.get('cell') ?? '').trim().slice(0, 100),
     category: (url.searchParams.get('category') ?? '').trim().slice(0, 100),
     tag: (url.searchParams.get('tag') ?? '').trim().slice(0, 100),
     sort: url.searchParams.get('sort') === 'oldest' ? 'oldest' : 'newest',
   };
 }
 
-/** The query string for a set of choices, without the defaults: "" or "?q=…&project=…&sort=oldest". */
+/** The query string for a set of choices, without the defaults: "" or "?q=…&cell=…&sort=oldest". */
 export function updatesQueryString(query: UpdatesQuery): string {
   const params = new URLSearchParams();
   if (query.q) params.set('q', query.q);
-  if (query.project) params.set('project', query.project);
+  if (query.cell) params.set('cell', query.cell);
   if (query.category) params.set('category', query.category);
   if (query.tag) params.set('tag', query.tag);
   if (query.sort === 'oldest') params.set('sort', 'oldest');
@@ -128,25 +128,25 @@ export function updatesQueryString(query: UpdatesQuery): string {
  * `published_at` (`orderBy`, querying-content guide), and slices the page
  * from it.
  *
- * Search and the project filter work on that same list: `q` keeps the
+ * Search and the cell filter work on that same list: `q` keeps the
  * updates whose title or excerpt holds every word (the body is not
  * searched: EmDash's full-text search needs the collection's `search`
- * support, which the content model does not turn on); `project` keeps the
- * updates that link to that project, and the filter offers only projects
- * that have updates (getUpdateProjects, one query per project). `category`
+ * support, which the content model does not turn on); `cell` keeps the
+ * updates that link to that cell, and the filter offers only cells
+ * that have updates (getUpdateCells, one query per cell). `category`
  * and `tag` keep the updates that carry that term.
  */
 export async function getUpdatesPage(
   page: number,
-  query: UpdatesQuery = { q: '', project: '', category: '', tag: '', sort: 'newest' },
+  query: UpdatesQuery = { q: '', cell: '', category: '', tag: '', sort: 'newest' },
 ): Promise<{
   items: EntryItem[];
   page: number;
   totalPages: number;
   /** Updates that match the search and filter. */
   total: number;
-  /** Projects to offer in the filter: those that at least one update links to. */
-  projects: { slug: string; title: string }[];
+  /** Cells to offer in the filter: those that at least one update links to. */
+  cells: { slug: string; title: string }[];
   /** Categories to offer in the filter: those that at least one update is in. */
   categories: { slug: string; label: string }[];
   /** The tag the list is narrowed to, when `query.tag` names one in use. */
@@ -167,15 +167,15 @@ export async function getUpdatesPage(
       })
     : all;
 
-  // Each project lists the updates that link to it (its `updates` reference
-  // field, the other end of the update's `project` field), so the links are
-  // read once per project instead of once per update.
-  const linked = await getUpdateProjects();
+  // Each cell lists the updates that link to it (its `updates` reference
+  // field, the other end of the update's `cell` field), so the links are
+  // read once per cell instead of once per update.
+  const linked = await getUpdateCells();
   hints.push(...linked.cacheHints);
   const withUpdates = new Map<string, string>();
   for (const entry of all) {
-    const project = linked.byUpdate.get(entry.id);
-    if (project?.data.slug) withUpdates.set(project.data.slug, project.data.title);
+    const cell = linked.byUpdate.get(entry.id);
+    if (cell?.data.slug) withUpdates.set(cell.data.slug, cell.data.title);
   }
 
   // Categories and tags come with each entry (`data.terms`,
@@ -187,8 +187,8 @@ export async function getUpdatesPage(
     if (query.tag && !tag) tag = (entry.data.terms?.tag ?? []).find((term) => term.slug === query.tag) ?? null;
   }
 
-  if (query.project) {
-    entries = entries.filter((entry) => linked.byUpdate.get(entry.id)?.data.slug === query.project);
+  if (query.cell) {
+    entries = entries.filter((entry) => linked.byUpdate.get(entry.id)?.data.slug === query.cell);
   }
   if (query.category) {
     entries = entries.filter((entry) => (entry.data.terms?.category ?? []).some((term) => term.slug === query.category));
@@ -201,7 +201,7 @@ export async function getUpdatesPage(
   const pageEntries = entries.slice((page - 1) * UPDATES_PER_PAGE, page * UPDATES_PER_PAGE);
 
   const items = pageEntries.map((entry): EntryItem => {
-    const project = linked.byUpdate.get(entry.id) ?? null;
+    const cell = linked.byUpdate.get(entry.id) ?? null;
     const [category] = entry.data.terms?.category ?? [];
     return {
       href: updateHref(entry),
@@ -210,7 +210,7 @@ export async function getUpdatesPage(
       excerpt: entry.data.excerpt,
       cover: entry.data.cover,
       edit: entry.edit,
-      project: project ? { title: project.data.title, href: projectHref(project), edit: project.edit } : null,
+      cell: cell ? { title: cell.data.title, href: cellHref(cell), edit: cell.edit } : null,
       category: category ? { label: category.label, href: `/updates/?category=${encodeURIComponent(category.slug)}` } : null,
     };
   });
@@ -220,7 +220,7 @@ export async function getUpdatesPage(
     page,
     totalPages,
     total: entries.length,
-    projects: [...withUpdates]
+    cells: [...withUpdates]
       .map(([slug, title]) => ({ slug, title }))
       .sort((a, b) => a.title.localeCompare(b.title)),
     categories: [...inUse].map(([slug, label]) => ({ slug, label })).sort((a, b) => a.label.localeCompare(b.label)),

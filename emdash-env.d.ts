@@ -34,8 +34,8 @@ export interface PageLayoutOfferPanelV1Block {
 
 export type PageLayoutOfferPanelBlock = PageLayoutOfferPanelV1Block;
 
-export interface PageLayoutProjectShowcaseV1Block {
-  _type: "project_showcase";
+export interface PageLayoutCellShowcaseV1Block {
+  _type: "cell_showcase";
   _version: 1;
   _key: string;
   "heading"?: string | null;
@@ -43,7 +43,17 @@ export interface PageLayoutProjectShowcaseV1Block {
   "link_url"?: string | null;
 }
 
-export type PageLayoutProjectShowcaseBlock = PageLayoutProjectShowcaseV1Block;
+export type PageLayoutCellShowcaseBlock = PageLayoutCellShowcaseV1Block;
+
+export interface PageLayoutCellListV1Block {
+  _type: "cell_list";
+  _version: 1;
+  _key: string;
+  "heading"?: string | null;
+  "note"?: string | null;
+}
+
+export type PageLayoutCellListBlock = PageLayoutCellListV1Block;
 
 export interface PageLayoutLatestUpdatesV1Block {
   _type: "latest_updates";
@@ -69,24 +79,19 @@ export interface PageLayoutItemListV1Block {
 
 export type PageLayoutItemListBlock = PageLayoutItemListV1Block;
 
-export interface PageLayoutSupportListV1Block {
-  _type: "support_list";
+export interface PageLayoutServiceV1Block {
+  _type: "service";
   _version: 1;
   _key: string;
-  "heading"?: string | null;
-  "note"?: string | null;
+  "list_heading"?: string | null;
+  "title": string;
+  "audience"?: string | null;
+  "deliverables"?: { "item": string }[] | null;
+  "service_terms"?: string | null;
+  "body"?: PortableTextBlock[] | null;
 }
 
-export type PageLayoutSupportListBlock = PageLayoutSupportListV1Block;
-
-export interface PageLayoutServiceListV1Block {
-  _type: "service_list";
-  _version: 1;
-  _key: string;
-  "heading"?: string | null;
-}
-
-export type PageLayoutServiceListBlock = PageLayoutServiceListV1Block;
+export type PageLayoutServiceBlock = PageLayoutServiceV1Block;
 
 export interface PageLayoutContactFormV1Block {
   _type: "contact_form";
@@ -100,22 +105,7 @@ export interface PageLayoutContactFormV1Block {
 
 export type PageLayoutContactFormBlock = PageLayoutContactFormV1Block;
 
-export interface PageLayoutHeroV1Block {
-  _type: "hero";
-  _version: 1;
-  _key: string;
-  "eyebrow"?: string | null;
-  "heading": string;
-  "intro"?: string | null;
-  "button_label"?: string | null;
-  "button_url"?: string | null;
-  "second_button_label"?: string | null;
-  "second_button_url"?: string | null;
-}
-
-export type PageLayoutHeroBlock = PageLayoutHeroV1Block;
-
-export type PageLayoutBlock = PageLayoutTextSectionBlock | PageLayoutOfferPanelBlock | PageLayoutProjectShowcaseBlock | PageLayoutLatestUpdatesBlock | PageLayoutItemListBlock | PageLayoutSupportListBlock | PageLayoutServiceListBlock | PageLayoutContactFormBlock | PageLayoutHeroBlock;
+export type PageLayoutBlock = PageLayoutTextSectionBlock | PageLayoutOfferPanelBlock | PageLayoutCellShowcaseBlock | PageLayoutCellListBlock | PageLayoutLatestUpdatesBlock | PageLayoutItemListBlock | PageLayoutServiceBlock | PageLayoutContactFormBlock;
 
 export interface Page {
   id: string;
@@ -129,6 +119,8 @@ export interface Page {
   button_url?: string;
   second_button_label?: string;
   second_button_url?: string;
+  hero_colour?: "Black" | "Charcoal" | "Green" | "Orange" | "Red" | "Gold";
+  hero_logo?: boolean;
   layout?: PageLayoutBlock[];
   createdAt: Date;
   updatedAt: Date;
@@ -138,17 +130,17 @@ export interface Page {
   terms?: Record<string, TaxonomyTerm[]>;
 }
 
-export interface Project {
+export interface Cell {
   id: string;
   slug: string | null;
   status: string;
   title: string;
   summary: string;
-  project_status: "active" | "applicant" | "past";
+  cell_status: "active" | "applicant" | "past";
   cover: { id: string; src?: string; alt?: string; caption?: string; width?: number; height?: number; filename?: string; mimeType?: string; blurhash?: string; dominantColor?: string; focalX?: number; focalY?: number; provider?: string; previewUrl?: string; meta?: Record<string, unknown>; darkVariant?: { id: string; src?: string; alt?: string; caption?: string; width?: number; height?: number; filename?: string; mimeType?: string; blurhash?: string; dominantColor?: string; focalX?: number; focalY?: number; provider?: string; previewUrl?: string; meta?: Record<string, unknown> } };
   logo?: { id: string; src?: string; alt?: string; caption?: string; width?: number; height?: number; filename?: string; mimeType?: string; blurhash?: string; dominantColor?: string; focalX?: number; focalY?: number; provider?: string; previewUrl?: string; meta?: Record<string, unknown>; darkVariant?: { id: string; src?: string; alt?: string; caption?: string; width?: number; height?: number; filename?: string; mimeType?: string; blurhash?: string; dominantColor?: string; focalX?: number; focalY?: number; provider?: string; previewUrl?: string; meta?: Record<string, unknown> } };
   body?: PortableTextBlock[];
-  partner?: string;
+  stakeholders?: string;
   location?: string;
   website?: string;
   featured?: boolean;
@@ -177,60 +169,22 @@ export interface Update {
   terms?: Record<string, TaxonomyTerm[]>;
 }
 
-export interface Service {
-  id: string;
-  slug: string | null;
-  status: string;
-  title: string;
-  summary?: string;
-  service_type?: string;
-  audience?: string;
-  deliverables?: { "item": string }[];
-  service_terms?: string;
-  body?: PortableTextBlock[];
-  order?: number;
-  createdAt: Date;
-  updatedAt: Date;
-  publishedAt: Date | null;
-  byline?: BylineSummary | null;
-  bylines?: ContentBylineCredit[];
-  terms?: Record<string, TaxonomyTerm[]>;
-}
-
-export interface Support {
-  id: string;
-  slug: string | null;
-  status: string;
-  title: string;
-  summary?: string;
-  body?: PortableTextBlock[];
-  order?: number;
-  createdAt: Date;
-  updatedAt: Date;
-  publishedAt: Date | null;
-  byline?: BylineSummary | null;
-  bylines?: ContentBylineCredit[];
-  terms?: Record<string, TaxonomyTerm[]>;
-}
-
-export interface ProjectReferences {
+export interface CellReferences {
   updates: ReferencePage<Update>;
 }
 
 export interface UpdateReferences {
-  project: ReferencePage<Project>;
+  cell: ReferencePage<Cell>;
 }
 
 declare module "emdash" {
   interface EmDashCollections {
     pages: Page;
-    projects: Project;
+    cells: Cell;
     updates: Update;
-    services: Service;
-    supports: Support;
   }
   interface EmDashCollectionReferences {
-    projects: ProjectReferences;
+    cells: CellReferences;
     updates: UpdateReferences;
   }
 }
