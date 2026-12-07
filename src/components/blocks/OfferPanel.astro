@@ -39,8 +39,8 @@ const edge = 'M0,0 C360,80 1080,0 1440,60';
           {panel.text && <p class="door__lede" {...ref('text')}>{panel.text}</p>}
           <Ledger
             rows={[
-              { label: 'What you get', items: (panel.items ?? []).map((row, index) => ({ text: row.item, ref: ref('items', index, 'item') })) },
-              { label: 'What it costs', text: panel.cost, ref: ref('cost') },
+              { label: 'We provide', items: (panel.items ?? []).map((row, index) => ({ text: row.item, ref: ref('items', index, 'item') })) },
+              { label: 'You provide', text: panel.cost, ref: ref('cost') },
             ]}
           />
           {panel.button_label && panel.button_url && (

@@ -1,11 +1,13 @@
 ---
 /**
- * The "What you get / What it costs" list and the cell page's facts: the
+ * The "We provide / You provide" list and the cell page's facts: the
  * `ledger` rules in src/styles/parts/ledger.css, copied from
  * docs/relaunch/mockups/mockups.css. Each row is a caps label and either a
  * list of short items, one line of text, or a `more` link (the cell
  * page's "Visit the website", pages/project.html). A row with none of these
- * is left out, and so is the whole list when no row has content.
+ * is left out, and so is the whole list when no row has content. A text
+ * row's visual editing ref sits on its <dd>, so a click anywhere in the
+ * value, not only on the words, reaches the field.
  */
 import type { EditAttrs } from '../utils/edit';
 import '../styles/parts/ledger.css';
@@ -45,17 +47,15 @@ const rows = Astro.props.rows
     {rows.map((row) => (
       <div>
         <dt class="caps">{row.label}</dt>
-        <dd>
-          {row.items.length > 0 ? (
-            <ul>{row.items.map((item) => <li {...item.ref}>{item.text}</li>)}</ul>
-          ) : row.text ? (
-            <span {...row.ref}>{row.text}</span>
-          ) : (
-            row.link && (
-              <a class="more" href={row.link.href} {...row.ref}>{row.link.label} <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" /></svg></a>
-            )
-          )}
-        </dd>
+        {row.items.length > 0 ? (
+          <dd><ul>{row.items.map((item) => <li {...item.ref}>{item.text}</li>)}</ul></dd>
+        ) : row.text ? (
+          <dd {...row.ref}>{row.text}</dd>
+        ) : (
+          row.link && (
+            <dd><a class="more" href={row.link.href} {...row.ref}>{row.link.label} <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" /></svg></a></dd>
+          )
+        )}
       </div>
     ))}
   </dl>

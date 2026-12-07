@@ -1,18 +1,36 @@
 ---
 /**
- * Featured cells: the cells whose "Show on the home page" box is ticked, in
- * their list position, with the cell selector.
+ * Cells on the home page: what cells are and how they work, then a moving
+ * row of the cells marked "Show on the home page" (issue #104 review).
+ *
+ * - Left: heading, introduction and the link (to /cells/). Right: the "How
+ *   cells work" points, numbered, between rules like the ledger's.
+ * - Below: each featured cell's logo (or its initial, as on the cell cards)
+ *   and name, linking to its page. The row scrolls slowly and loops; hovering
+ *   or focusing it stops it. Under reduced motion it does not move and wraps
+ *   onto as many lines as it needs, showing each cell once.
+ *
+ * The loop: the track holds the row twice and moves left by half its width,
+ * so the second copy takes the first one's place seamlessly. One copy repeats
+ * the cells until it holds at least MIN_ITEMS, so it is wider than the page
+ * and no gap shows with few cells. Only the first appearance of each cell is
+ * read out and reachable with Tab; the repeats are aria-hidden with their links
+ * out of the tab order. Every copy carries the cell's refs, so in edit mode a
+ * click on any of them opens that cell's field (src/utils/edit.ts).
+ *
+ * Its cache hint makes a publish in `cells` purge the page this section is on
+ * (https://docs.emdashcms.com/deployment/route-caching/).
  */
 import { getEmDashCollection, sanitizeHref } from 'emdash';
 import type { BlockComponentProps } from 'emdash/ui';
 import type { PageLayoutCellShowcaseBlock } from '../../../emdash-env';
 import type { Placed } from '../../utils/sections';
-import { blockRefs } from '../../utils/edit';
-import CellSelector from '../CellSelector.astro';
-import type { SelectorCell } from '../CellSelector.astro';
+import { blockRefs, fieldRef } from '../../utils/edit';
+import ImageSlot from '../ImageSlot.astro';
 import SectionDivider from './SectionDivider.astro';
 import '../../styles/parts/sec.css';
 import '../../styles/parts/more.css';
+import '../../styles/parts/cellsec.css';
 
 type Props = BlockComponentProps<PageLayoutCellShowcaseBlock>;
 const { value } = Astro.props;
@@ -21,32 +39,68 @@ const place = (value as Placed<PageLayoutCellShowcaseBlock>).__place;
 const { entries, cacheHint, error } = await getEmDashCollection('cells', { orderBy: { order: 'asc', title: 'asc' } });
 if (error) throw error;
 if (Astro.cache?.enabled && cacheHint) Astro.cache.set(cacheHint);
-const cells: SelectorCell[] = entries
+const cells = entries
   .filter(({ data }) => data.featured === true)
   .map(({ data, edit }) => ({
     href: `/cells/${data.slug ?? data.id}/`,
     title: data.title,
-    summary: data.summary,
-    status: data.cell_status,
-    location: data.location,
-    cover: data.cover,
     logo: data.logo,
     edit,
   }));
+
+const MIN_ITEMS = 8;
+const repeats = cells.length ? Math.ceil(MIN_ITEMS / cells.length) : 0;
+// One copy of the row: the cells, then repeats of them, marked as such.
+const row = Array.from({ length: repeats }, (_, r) => cells.map((cell) => ({ cell, repeat: r > 0 }))).flat();
+const points = (value.points ?? []).filter((point) => point.title);
 const link = value.link_label && value.link_url ? { label: value.link_label, href: sanitizeHref(value.link_url) } : null;
 const ref = blockRefs(place.edit, 'layout', value._key);
 const arrow = 'M5 12h14M13 6l6 6-6 6';
 ---
 
 <SectionDivider from={place.before} to={place.tone} bands={place.bands} />
-<section class="sec sec--ink on-ink" id="cells" {...ref()}>
+<section class="sec sec--ink on-ink cellsec" id="cells" {...ref()}>
   <div class="wrap">
-    {(value.heading || link) && (
-      <div class="sec__head">
+    <div class="cellsec__grid">
+      <div class="cellsec__lead">
         {value.heading && <h2 class="display" {...ref('heading')}>{value.heading}</h2>}
+        {value.intro && <p class="cellsec__intro" {...ref('intro')}>{value.intro}</p>}
         {link && <a class="more" href={link.href}><span {...ref('link_label')}>{link.label}</span> <svg viewBox="0 0 24 24" aria-hidden="true"><path d={arrow} /></svg></a>}
       </div>
-    )}
-    <CellSelector cells={cells} />
+      {points.length > 0 && (
+        <ol class="cellsec__points">
+          {(value.points ?? []).map((point, index) => point.title && (
+            <li>
+              <span class="cellsec__num caps" aria-hidden="true">{String(index + 1).padStart(2, '0')}</span>
+              <div>
+                <h3 {...ref('points', index, 'title')}>{point.title}</h3>
+                {point.text && <p {...ref('points', index, 'text')}>{point.text}</p>}
+              </div>
+            </li>
+          ))}
+        </ol>
+      )}
+    </div>
   </div>
+  {cells.length > 0 && (
+    <div class="marquee" style={`--marquee-s: ${row.length * 4}s`}>
+      <div class="marquee__track">
+        {[false, true].map((copy) => (
+          <ul class="marquee__set" aria-hidden={copy ? 'true' : undefined} aria-label={copy ? undefined : 'Cells'}>
+            {row.map(({ cell, repeat }) => {
+              const hidden = copy || repeat;
+              return (
+                <li class:list={{ 'marquee__repeat': repeat }} aria-hidden={hidden && !copy ? 'true' : undefined}>
+                  <a class="cellmark" href={cell.href} tabindex={hidden ? -1 : undefined} {...cell.edit}>
+                    <ImageSlot kind="logo" image={cell.logo} sizes="56px" initial={cell.title.trim().charAt(0).toUpperCase()} editRef={fieldRef(cell.edit, 'logo')} />
+                    <span class="cellmark__name" {...fieldRef(cell.edit, 'title')}>{cell.title}</span>
+                  </a>
+                </li>
+              );
+            })}
+          </ul>
+        ))}
+      </div>
+    </div>
+  )}
 </section>

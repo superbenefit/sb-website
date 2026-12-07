@@ -25,3 +25,10 @@ the `emdash-edit-mode` cookie, and for each marker finds the nearest element
 with a field-level `data-emdash-ref`, as the toolbar's click handler does. That
 ref must name the same entry and field. A new route, block type or displayed
 field needs its fixture value (and, for a route, an entry in `ROUTES`).
+
+It also aims a click at the middle of each line box of every element with a
+field-level ref (`document.elementFromPoint`, with reduced motion so the cells
+marquee stands still) and requires it to reach that field or one inside it,
+not another field or none. And it fetches `/about/` as the public, as an
+editor with `?_edit` and Edit mode off, and with Edit mode on: only the public
+render has `<ClientRouter />`.

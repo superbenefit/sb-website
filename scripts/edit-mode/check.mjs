@@ -25,7 +25,13 @@
  * - an entry-level ref for every entry the page shows a field of;
  * - an `image` field ref around every CMS image;
  * - an inline editor for an empty rich text field (the `beta` cell's body);
- * - after moving between pages through the header, one admin window per click.
+ * - a click on any field's visible text reaches that field: at the middle of
+ *   each line box of every field-level ref element, the topmost element's
+ *   nearest field-level ref is that element's or one inside it, never another
+ *   field's or none (nothing covers it);
+ * - after moving between pages through the header, one admin window per click;
+ * - <ClientRouter /> in the public render, and in none of the editor's
+ *   renders that carry the toolbar (`?_edit` with Edit mode on or off).
  *
  * Exits 1 and lists what is missing when any check fails.
  */
@@ -57,7 +63,8 @@ async function main() {
   }
 
   const browser = await chromium.launch(process.env.CHROMIUM_PATH ? { executablePath: process.env.CHROMIUM_PATH } : {});
-  const context = await browser.newContext();
+  // Reduced motion: the cells marquee stands still, so the hit test can aim at it.
+  const context = await browser.newContext({ reducedMotion: 'reduce' });
   const { hostname } = new URL(BASE);
   await context.addCookies([
     ...cookies.map((pair) => {
@@ -77,6 +84,7 @@ async function main() {
       ...(result.editMode ? [] : ['the page is not in edit mode']),
       ...(unhydrated ? [`${unhydrated} island(s), such as inline editors, did not load`] : []),
       ...result.problems,
+      ...(await page.evaluate(hitTest)),
     ];
     console.log(`${problems.length ? '✗' : '✓'} ${route}  ${result.markers} values, ${result.images} images`);
     for (const problem of problems) console.log(`    ${problem}`);
@@ -113,6 +121,21 @@ async function main() {
   const opened = await page.evaluate(() => window.__opened.length);
   console.log(`${opened === 1 ? '✓' : '✗'} /cells/  after moving between pages, a click opens the admin ${opened} time(s)`);
   if (opened !== 1) failures += 1;
+
+  // The router's marker tag (astro:transitions) in each render of one page.
+  const routed = async (url, cookie) =>
+    (await (await fetch(url, { headers: cookie ? { cookie } : {} })).text()).includes('name="astro-view-transitions-enabled"');
+  const session = cookies.join('; ');
+  const renders = [
+    ['public', `${BASE}/about/`, '', true],
+    ['editor, Edit mode off', `${BASE}/about/?_edit`, session, false],
+    ['editor, Edit mode on', `${BASE}/about/?_edit`, `${session}; emdash-edit-mode=true`, false],
+  ];
+  for (const [name, url, cookie, want] of renders) {
+    const ok = (await routed(url, cookie)) === want;
+    console.log(`${ok ? '✓' : '✗'} /about/  ${name}: ${want ? 'has' : 'leaves out'} <ClientRouter />`);
+    if (!ok) failures += 1;
+  }
 
   await browser.close();
   if (failures) {
@@ -249,6 +272,47 @@ function inspect({ ids, kinds }) {
 
   const toolbar = document.getElementById('emdash-toolbar');
   return { editMode: toolbar?.getAttribute('data-edit-mode') === 'true', problems, markers, images };
+}
+
+/**
+ * Runs in the page. For every element with a field-level ref, scrolls each of
+ * its line boxes into view and asks which element a click at its middle would
+ * reach (document.elementFromPoint), then walks up from there as the toolbar's
+ * click handler does. Returns a problem for each line box whose click would go
+ * to another field, or to none.
+ */
+async function hitTest() {
+  const fieldOf = (el) => {
+    for (let node = el; node && node !== document.documentElement; node = node.parentElement) {
+      const raw = node.getAttribute && node.getAttribute('data-emdash-ref');
+      if (raw && JSON.parse(raw).field) return node;
+    }
+    return null;
+  };
+  const label = (el) => {
+    const ref = JSON.parse(el.getAttribute('data-emdash-ref'));
+    return `${ref.collection}:${ref.field} <${el.tagName.toLowerCase()}> "${(el.textContent || '').trim().slice(0, 30)}"`;
+  };
+  const problems = [];
+  const targets = [...document.querySelectorAll('[data-emdash-ref]')].filter(
+    (el) => JSON.parse(el.getAttribute('data-emdash-ref')).field && !el.closest('#emdash-toolbar'),
+  );
+  for (const el of targets) {
+    for (const [index] of [...el.getClientRects()].entries()) {
+      el.scrollIntoView({ block: 'center', behavior: 'instant' });
+      await new Promise(requestAnimationFrame);
+      const box = el.getClientRects()[index];
+      if (!box || box.width < 1 || box.height < 1) continue;
+      const hit = document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2);
+      // Off screen (a horizontally scrolled row) or hidden: not clickable here.
+      if (!hit || getComputedStyle(el).visibility === 'hidden') continue;
+      const reached = fieldOf(hit);
+      if (reached !== el && !(reached && el.contains(reached))) {
+        problems.push(`click on ${label(el)} reaches ${reached ? label(reached) : `no field (<${hit.tagName.toLowerCase()}>)`}`);
+      }
+    }
+  }
+  return problems;
 }
 
 main().catch((error) => {
