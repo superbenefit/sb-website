@@ -180,11 +180,20 @@ const robots = noindex ? 'noindex, nofollow' : (meta?.robots ?? undefined);
 // navigation (https://docs.astro.build/en/guides/view-transitions/#script-re-execution),
 // and a page without <ClientRouter /> is reached by a full page load
 // (https://docs.astro.build/en/guides/view-transitions/#preventing-client-side-navigation),
-// so the editor's render of a page leaves it out. The entry's edit proxy says
-// which render this is: outside edit mode it adds nothing
-// (https://docs.emdashcms.com/reference/api/#contententry). Edit renders are
-// never shared-cached (EmDash marks them private), so visitors keep the router.
-const editing = Object.keys({ ...seo?.edit }).length > 0;
+// so every render that carries the toolbar leaves the router out.
+// EmDash injects the toolbar for an editor (role 30 and up) whose request has
+// the edit-mode cookie, `?_edit` or `?_preview`, and marks that response
+// private and uncached (emdash 1.6.0 src/astro/middleware/request-context.ts;
+// https://docs.emdashcms.com/deployment/route-caching/). Every other render,
+// the one shared caches store, keeps the router, so public HTML is unchanged.
+const EDITOR_ROLE = 30;
+const { user } = Astro.locals;
+const editorRender =
+  !!user &&
+  user.role >= EDITOR_ROLE &&
+  (Astro.cookies.get('emdash-edit-mode')?.value === 'true' ||
+    Astro.url.searchParams.has('_edit') ||
+    Astro.url.searchParams.has('_preview'));
 
 const page = createPublicPageContext({
   Astro,
@@ -229,7 +238,7 @@ const page = createPublicPageContext({
     {preconnect.map((origin) => <link rel="preconnect" href={origin} />)}
     <Font cssVariable="--font-playfair" preload />
     <Font cssVariable="--font-inter" preload />
-    {!editing && <ClientRouter />}
+    {!editorRender && <ClientRouter />}
   </head>
   <body class={bodyClass}>
     <Header cache={cache} />
