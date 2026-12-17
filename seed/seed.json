@@ -707,38 +707,28 @@
     },
     {
       "name": "footer-site",
-      "label": "Site",
+      "label": "SuperBenefit sites",
       "items": [
         {
           "type": "custom",
-          "label": "Accelerator",
-          "url": "/cells/"
+          "label": "Home",
+          "url": "/"
         },
         {
           "type": "custom",
-          "label": "Services",
-          "url": "/services/"
+          "label": "Knowledge",
+          "url": "https://knowledge.superbenefit.org"
         },
         {
           "type": "custom",
-          "label": "Updates",
-          "url": "/updates/"
-        },
-        {
-          "type": "custom",
-          "label": "About",
-          "url": "/about/"
-        },
-        {
-          "type": "custom",
-          "label": "Contact",
-          "url": "/contact/"
+          "label": "Governance",
+          "url": "https://governance.superbenefit.org"
         }
       ]
     },
     {
       "name": "footer-elsewhere",
-      "label": "Elsewhere",
+      "label": "Connect",
       "items": [
         {
           "type": "custom",
@@ -754,6 +744,11 @@
           "type": "custom",
           "label": "GitHub",
           "url": "https://github.com/superbenefit"
+        },
+        {
+          "type": "custom",
+          "label": "Contact",
+          "url": "/contact/"
         }
       ]
     }

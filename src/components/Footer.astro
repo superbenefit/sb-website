@@ -1,16 +1,21 @@
 ---
 /**
- * Site footer: brand, the "footer-site" and "footer-elsewhere" menus from
- * EmDash, the stripe rule and the base line. Built to the `ft` rules in
- * docs/relaunch/mockups/mockups.css. Each menu's label (Site, Elsewhere) is
- * its heading. Menus are read with getMenuWithCacheHint() at request time
- * (https://docs.emdashcms.com/guides/menus/); their cache hints tag the page
- * `emdash:menu:footer-site` and `emdash:menu:footer-elsewhere`, which EmDash
- * purges when a menu is edited
+ * Site footer, the same on every SuperBenefit site: the brand, the
+ * "footer-site" menu (the SuperBenefit sites), the "footer-elsewhere" menu
+ * (social and contact links) as a row of icons, then the stripe and the
+ * centred copyright line with the Built on Ethereum badge. No navigation
+ * links. It matches the footer of the governance site
+ * (superbenefit/governance-site, src/components/Footer.astro). Each menu's
+ * label is its heading. Menus are read with getMenuWithCacheHint() at request
+ * time (https://docs.emdashcms.com/guides/menus/); their cache hints tag the
+ * page `emdash:menu:footer-site` and `emdash:menu:footer-elsewhere`, which
+ * EmDash purges when a menu is edited
  * (https://docs.emdashcms.com/deployment/route-caching/).
  *
- * The Elsewhere icons are chosen by the link's host; a link to any other
- * site is shown without an icon.
+ * The icon for a link in the second menu is chosen by its address: Discord,
+ * X and GitHub by host, and the mail icon for a `mailto:` link or this
+ * site's contact page. The link's label is its accessible name. A link with
+ * no icon is shown as its label.
  */
 import { Image } from 'astro:assets';
 import { getMenuWithCacheHint } from 'emdash';
@@ -36,7 +41,7 @@ const elsewhere = elsewhereMenu.data;
 const year = new Date().getFullYear();
 const relFor = (target?: string) => (target === '_blank' ? 'noopener noreferrer' : undefined);
 
-const icons: Record<string, string> = {
+const brandIcons: Record<string, string> = {
   discord:
     'M20.317 4.37a19.791 19.791 0 00-4.885-1.515.074.074 0 00-.079.037c-.21.375-.444.864-.608 1.25a18.27 18.27 0 00-5.487 0 12.64 12.64 0 00-.617-1.25.077.077 0 00-.079-.037A19.736 19.736 0 003.677 4.37a.07.07 0 00-.032.027C.533 9.046-.32 13.58.099 18.057a.082.082 0 00.031.057 19.9 19.9 0 005.993 3.03.078.078 0 00.084-.028c.462-.63.874-1.295 1.226-1.994a.076.076 0 00-.041-.106 13.107 13.107 0 01-1.872-.892.077.077 0 01-.008-.128 10.2 10.2 0 00.372-.292.074.074 0 01.077-.01c3.928 1.793 8.18 1.793 12.062 0a.074.074 0 01.078.01c.12.098.246.198.373.292a.077.077 0 01-.006.127 12.299 12.299 0 01-1.873.892.077.077 0 00-.041.107c.36.698.772 1.362 1.225 1.993a.076.076 0 00.084.028 19.839 19.839 0 006.002-3.03.077.077 0 00.032-.054c.5-5.177-.838-9.674-3.549-13.66a.061.061 0 00-.031-.03zM8.02 15.33c-1.183 0-2.157-1.085-2.157-2.419 0-1.333.956-2.419 2.157-2.419 1.21 0 2.176 1.096 2.157 2.42 0 1.333-.956 2.418-2.157 2.418zm7.975 0c-1.183 0-2.157-1.085-2.157-2.419 0-1.333.956-2.419 2.157-2.419 1.21 0 2.176 1.096 2.157 2.42 0 1.333-.946 2.418-2.157 2.418z',
   x: 'M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z',
@@ -45,16 +50,21 @@ const icons: Record<string, string> = {
 };
 
 const hostIcons: Record<string, string> = {
-  'discord.gg': icons.discord,
-  'discord.com': icons.discord,
-  'x.com': icons.x,
-  'twitter.com': icons.x,
-  'github.com': icons.github,
+  'discord.gg': brandIcons.discord,
+  'discord.com': brandIcons.discord,
+  'x.com': brandIcons.x,
+  'twitter.com': brandIcons.x,
+  'github.com': brandIcons.github,
 };
 
-function iconFor(url: string): string | undefined {
+type FooterIcon = { kind: 'brand'; path: string } | { kind: 'mail' };
+
+function iconFor(url: string): FooterIcon | undefined {
+  // This site's contact page, with or without the trailing slash (trailingSlash: 'ignore').
+  if (url.startsWith('mailto:') || url.split(/[?#]/)[0].replace(/\/+$/, '') === '/contact') return { kind: 'mail' };
   if (!URL.canParse(url)) return undefined;
-  return hostIcons[new URL(url).hostname.replace(/^www\./, '')];
+  const path = hostIcons[new URL(url).hostname.replace(/^www\./, '')];
+  return path ? { kind: 'brand', path } : undefined;
 }
 ---
 
@@ -68,7 +78,7 @@ function iconFor(url: string): string | undefined {
         </a>
       </div>
       {site && site.items.length > 0 && (
-        <nav aria-label="Footer">
+        <nav aria-label={site.label}>
           <h2 class="caps">{site.label}</h2>
           <ul>
             {site.items.map((item) => (
@@ -87,25 +97,33 @@ function iconFor(url: string): string | undefined {
         </nav>
       )}
       {elsewhere && elsewhere.items.length > 0 && (
-        <nav aria-label="Social">
+        <nav aria-label={elsewhere.label}>
           <h2 class="caps">{elsewhere.label}</h2>
-          <ul>
+          <ul class="ft__icons">
             {elsewhere.items.map((item) => {
-              const path = iconFor(item.url);
+              const linkIcon = iconFor(item.url);
               return (
                 <li>
                   <a
+                    class:list={[{ 'ft__icon': linkIcon }]}
                     href={item.url}
                     target={item.target || undefined}
                     rel={relFor(item.target)}
-                    title={item.titleAttr || undefined}
+                    aria-label={linkIcon ? item.label : undefined}
+                    title={item.titleAttr || (linkIcon ? item.label : undefined)}
                   >
-                    {path && (
+                    {linkIcon?.kind === 'brand' && (
                       <svg viewBox="0 0 24 24" aria-hidden="true">
-                        <path d={path} />
+                        <path d={linkIcon.path} />
                       </svg>
                     )}
-                    {item.label}
+                    {linkIcon?.kind === 'mail' && (
+                      <svg class="ft__line-icon" viewBox="0 0 24 24" aria-hidden="true">
+                        <path d="M3 6h18v12H3z" />
+                        <path d="M3 7l9 6 9-6" />
+                      </svg>
+                    )}
+                    {!linkIcon && item.label}
                   </a>
                 </li>
               );
@@ -118,7 +136,7 @@ function iconFor(url: string): string | undefined {
   <div class="stripe stripe--rule"></div>
   <div class="wrap">
     <div class="ft__base">
-      <p>&copy; {year} SuperBenefit, a Worker Self-Directed Non-Profit DAO LLC</p>
+      <p>&copy; {year} SuperBenefit DAO LLC</p>
       <a href="https://ethereum.org">
         <Image src={builtOnEth} alt="Built on Ethereum" height={44} densities={[2]} loading="lazy" />
       </a>
@@ -146,8 +164,6 @@ function iconFor(url: string): string | undefined {
     font-weight: 700;
     font-size: var(--text-lg);
     letter-spacing: -0.02em;
-    color: var(--color-cream);
-    text-decoration: none;
   }
 
   .ft__brand img {
@@ -159,11 +175,7 @@ function iconFor(url: string): string | undefined {
   .ft h2 {
     margin-bottom: var(--space-sm);
     font-family: var(--font-sans);
-    color: rgba(237, 221, 200, 0.75);
-  }
-
-  .ft ul {
-    list-style: none;
+    color: rgb(var(--color-cream-rgb) / 0.75);
   }
 
   .ft li a {
@@ -172,7 +184,6 @@ function iconFor(url: string): string | undefined {
     gap: 0.6em;
     min-height: 2.25rem;
     font-weight: 500;
-    color: inherit;
     text-decoration: underline 2px transparent;
     text-underline-offset: 0.35em;
   }
@@ -181,26 +192,58 @@ function iconFor(url: string): string | undefined {
     text-decoration-color: var(--color-orange);
   }
 
-  .ft li svg {
-    width: 1.15rem;
-    height: 1.15rem;
-    fill: currentcolor;
+  /* The social and contact links: a row of icons with round hit areas. */
+  .ft__icons {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-sm);
+    margin-inline-start: -0.625rem;
+  }
+
+  .ft li .ft__icon {
+    justify-content: center;
+    width: 2.75rem;
+    height: 2.75rem;
+    min-height: 0;
+    border-radius: 50%;
+  }
+
+  .ft li .ft__icon:hover,
+  .ft li .ft__icon:focus-visible {
+    color: var(--color-orange);
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .ft__icon {
+      transition: color var(--transition-fast);
+    }
+  }
+
+  .ft__icon svg {
+    width: 1.5rem;
+    height: 1.5rem;
     flex: 0 0 auto;
+    fill: currentcolor;
+  }
+
+  /* The mail icon is drawn with lines, not filled. */
+  .ft__icon .ft__line-icon {
+    fill: none;
+    stroke: currentcolor;
+    stroke-width: 2;
   }
 
   .ft__base {
     display: flex;
+    flex-direction: column;
     flex-wrap: wrap;
     align-items: center;
-    justify-content: space-between;
-    gap: var(--space-md);
-    padding-block: 1.5rem;
+    justify-content: center;
+    gap: 1.25rem;
+    padding-block: 2rem 1.25rem;
     font-size: var(--text-sm);
-    color: rgba(237, 221, 200, 0.8);
-  }
-
-  .ft__base p {
-    max-width: none;
+    text-align: center;
+    color: rgb(var(--color-cream-rgb) / 0.8);
   }
 
   .ft__base img {
@@ -210,8 +253,13 @@ function iconFor(url: string): string | undefined {
 
   @media (min-width: 900px) {
     .ft__grid {
-      grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) minmax(0, 1fr);
-      padding-block: 3.5rem 3.75rem;
+      grid-template-columns: repeat(3, auto);
+      justify-content: space-between;
+      align-items: start;
+    }
+
+    .ft__icons {
+      margin-inline-end: -0.625rem;
     }
   }
 </style>
