@@ -1,17 +1,31 @@
 ---
 /**
- * Site header: brand, the "header" menu from EmDash, the menu button and the
- * mobile menu sheet, then the four-colour stripe. Built to the `hd`,
- * `sheet-menu` and `stripe` rules in docs/relaunch/mockups/mockups.css and
- * pages/mobile-menu-open.html.
+ * Site header: the SuperBenefit brand and a Menu button at every screen
+ * width, then the four-colour stripe. The header and its menu match the
+ * header of the governance site (superbenefit/governance-site,
+ * src/components/Header.astro), so the SuperBenefit sites share one header;
+ * the links are this site's own.
+ *
+ * The button opens the menu pane: a search box for updates (the same search
+ * as /updates/, `?q=`), the items of the "header" menu from EmDash as rows,
+ * and the menu's last item as a full-width button under them, as the
+ * mockups' open mobile menu shows for Contact
+ * (docs/relaunch/mockups/pages/mobile-menu-open.html).
+ *
+ * The menu is a popover, built the way Starlight builds its mobile menu and
+ * the governance site builds its menu: a button with `popovertarget` right
+ * before a `popover` pane. The browser opens and closes the pane, with or
+ * without JavaScript: the button toggles it, and Escape or a click outside it
+ * closes it (https://developer.mozilla.org/en-US/docs/Web/API/Popover_API/Using).
+ * The pane's full-screen styles apply only while it is open
+ * (`:popover-open`), so a closed pane can't cover the page. The script only
+ * keeps keyboard focus in the header and menu while it is open.
  *
  * The menu is read with getMenuWithCacheHint() at request time
  * (https://docs.emdashcms.com/guides/menus/). Its cache hint tags the page
  * `emdash:menu:header`, which EmDash purges when the menu is edited, so an
  * edit shows on cached pages too
- * (https://docs.emdashcms.com/deployment/route-caching/). The last item of the menu is shown as the call-to-action
- * pill (desktop) and the full-width button under the list (mobile), as the
- * mockups show for Contact.
+ * (https://docs.emdashcms.com/deployment/route-caching/).
  */
 import { Image } from 'astro:assets';
 import { getMenuWithCacheHint } from 'emdash';
@@ -40,131 +54,82 @@ const relFor = (target?: string) => (target === '_blank' ? 'noopener noreferrer'
       <Image src={icon} alt="" width={36} height={36} densities={[2, 3]} />SuperBenefit
     </a>
     {items.length > 0 && (
-      <nav class="hd__nav" aria-label="Main">
-        {links.map((item) => (
-          <a
-            href={item.url}
-            target={item.target || undefined}
-            rel={relFor(item.target)}
-            title={item.titleAttr || undefined}
-            aria-current={current(item.url)}
-          >
-            {item.label}
-          </a>
-        ))}
-        {cta && (
-          <a
-            class="hd__contact"
-            href={cta.url}
-            target={cta.target || undefined}
-            rel={relFor(cta.target)}
-            title={cta.titleAttr || undefined}
-            aria-current={current(cta.url)}
-          >
-            {cta.label}
-          </a>
-        )}
+      <nav aria-label="Main">
+        <button class="hd__menu" type="button" popovertarget="site-menu">
+          <span class="hd__menu-open">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16" /></svg> Menu
+          </span>
+          <span class="hd__menu-close">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" /></svg> Close
+          </span>
+        </button>
+        <div class="sheet-menu" id="site-menu" popover>
+          <div class="wrap sheet-menu__content">
+            <form action="/updates/" method="get" role="search">
+              <label class="sheet-menu__search">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="M20 20l-3.5-3.5" /></svg>
+                <input name="q" type="search" placeholder="Search updates" aria-label="Search updates" maxlength="100" />
+              </label>
+            </form>
+            <ul>
+              {links.map((item) => (
+                <li>
+                  <a
+                    href={item.url}
+                    target={item.target || undefined}
+                    rel={relFor(item.target)}
+                    title={item.titleAttr || undefined}
+                    aria-current={current(item.url)}
+                  >
+                    {item.label}
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" /></svg>
+                  </a>
+                </li>
+              ))}
+            </ul>
+            {cta && (
+              <a
+                class="btn btn--accent"
+                href={cta.url}
+                target={cta.target || undefined}
+                rel={relFor(cta.target)}
+                title={cta.titleAttr || undefined}
+                aria-current={current(cta.url)}
+              >
+                {cta.label}
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" /></svg>
+              </a>
+            )}
+          </div>
+        </div>
       </nav>
-    )}
-    {items.length > 0 && (
-      <button class="hd__menu" type="button" aria-expanded="false" aria-controls="site-menu">
-        <span class="hd__menu-open">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16" /></svg> Menu
-        </span>
-        <span class="hd__menu-close">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" /></svg> Close
-        </span>
-      </button>
     )}
   </div>
   <div class="stripe"></div>
-  {items.length > 0 && (
-    <nav class="sheet-menu on-ink" id="site-menu" aria-label="Main" hidden>
-      <div class="wrap">
-        <ul>
-          {links.map((item) => (
-            <li>
-              <a
-                href={item.url}
-                target={item.target || undefined}
-                rel={relFor(item.target)}
-                title={item.titleAttr || undefined}
-                aria-current={current(item.url)}
-              >
-                {item.label}
-                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" /></svg>
-              </a>
-            </li>
-          ))}
-        </ul>
-        {cta && (
-          <a
-            class="btn btn--accent"
-            href={cta.url}
-            target={cta.target || undefined}
-            rel={relFor(cta.target)}
-            title={cta.titleAttr || undefined}
-            aria-current={current(cta.url)}
-          >
-            {cta.label}
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" /></svg>
-          </a>
-        )}
-      </div>
-    </nav>
-  )}
 </header>
 
 <script>
+  // The popover opens and closes without JavaScript. While it is open, this
+  // makes the rest of the page inert so keyboard focus stays in the header
+  // and menu, as Starlight's PageFrame.astro and the governance site do.
   // The header is re-rendered on every page (it is not persisted across view
-  // transitions), so the button is wired up again after each navigation.
-  const menuParts = () => ({
-    button: document.querySelector<HTMLButtonElement>('.hd__menu'),
-    sheet: document.getElementById('site-menu'),
-  });
-
-  const setOpen = (open: boolean) => {
-    const { button, sheet } = menuParts();
-    if (!button || !sheet) return;
-    button.setAttribute('aria-expanded', String(open));
-    sheet.hidden = !open;
-  };
-
+  // transitions) and a bundled script runs only once, so the listener is
+  // added again after each navigation, on astro:page-load
+  // (https://docs.astro.build/en/guides/view-transitions/).
   document.addEventListener('astro:page-load', () => {
-    const { button } = menuParts();
-    if (!button || button.dataset.ready === 'true') return;
-    button.dataset.ready = 'true';
-    button.addEventListener('click', () => {
-      setOpen(button.getAttribute('aria-expanded') !== 'true');
+    document.getElementById('site-menu')?.addEventListener('toggle', (event) => {
+      const open = (event as ToggleEvent).newState === 'open';
+      document.querySelectorAll<HTMLElement>('body > main, body > footer').forEach((element) => {
+        element.toggleAttribute('inert', open);
+      });
     });
-  });
-
-  // Registered once: the module runs a single time, whatever the number of navigations.
-  document.addEventListener('keydown', (event) => {
-    const { button } = menuParts();
-    if (event.key === 'Escape' && button?.getAttribute('aria-expanded') === 'true') {
-      setOpen(false);
-      button.focus();
-    }
-  });
-
-  // The open sheet covers the page, so Tab past its last link would put focus
-  // on a link hidden behind it. Moving focus out of the menu closes it, as in
-  // the WAI-ARIA disclosure navigation example ("Moving focus out of the
-  // navigation region also closes an open dropdown":
-  // https://www.w3.org/WAI/ARIA/apg/patterns/disclosure/examples/disclosure-navigation/).
-  // Back to the menu button keeps it open; so does focus leaving the window.
-  document.addEventListener('focusout', (event) => {
-    const { button, sheet } = menuParts();
-    const next = event.relatedTarget;
-    if (!button || !sheet || sheet.hidden || !(event.target instanceof Node) || !sheet.contains(event.target)) return;
-    if (next instanceof Node && !sheet.contains(next) && next !== button) setOpen(false);
   });
 </script>
 
 <style>
   .hd {
-    position: relative;
+    /* The bar and the 12px stripe under it: where the open menu starts. */
+    --menu-top: calc(var(--header-height) + 12px);
     background: var(--color-black);
     color: var(--color-cream);
   }
@@ -179,62 +144,21 @@ const relFor = (target?: string) => (target === '_blank' ? 'noopener noreferrer'
 
   .hd__brand {
     display: inline-flex;
+    flex: 0 0 auto;
     align-items: center;
     gap: 0.6rem;
     min-height: 2.75rem;
     font-family: var(--font-serif);
     font-weight: 700;
     font-size: var(--text-lg);
+    line-height: 1;
     letter-spacing: -0.02em;
-    color: inherit;
   }
 
   .hd__brand img {
     width: 36px;
     height: 36px;
     border-radius: 50%;
-  }
-
-  .hd__nav {
-    display: none;
-    align-items: center;
-    gap: var(--space-xs);
-  }
-
-  .hd__nav a {
-    display: inline-flex;
-    align-items: center;
-    min-height: 2.75rem;
-    padding-inline: 0.75rem;
-    font-size: 0.9375rem;
-    font-weight: 500;
-    letter-spacing: 0.05em;
-    text-transform: uppercase;
-    color: inherit;
-    text-decoration: underline 2px transparent;
-    text-underline-offset: 0.5em;
-    transition: text-decoration-color var(--transition-fast);
-  }
-
-  .hd__nav a:hover,
-  .hd__nav a[aria-current='page'] {
-    text-decoration-color: var(--color-orange);
-  }
-
-  .hd__nav .hd__contact {
-    margin-inline-start: var(--space-sm);
-    padding-inline: 1.1rem;
-    min-height: 2.5rem;
-    border-radius: var(--radius-pill);
-    background: var(--color-orange);
-    color: var(--color-black);
-    font-weight: 600;
-    text-decoration: none;
-  }
-
-  .hd__nav .hd__contact:hover,
-  .hd__nav .hd__contact[aria-current='page'] {
-    background: var(--color-cream);
   }
 
   .hd__menu {
@@ -257,13 +181,10 @@ const relFor = (target?: string) => (target === '_blank' ? 'noopener noreferrer'
     gap: 0.6rem;
   }
 
-  .hd__menu-close,
-  .hd__menu[aria-expanded='true'] .hd__menu-open {
-    display: none !important;
-  }
-
-  .hd__menu[aria-expanded='true'] .hd__menu-close {
-    display: inline-flex !important;
+  /* The button reads Menu, and Close while the pane is open (Starlight's selectors). */
+  .hd__menu:has(~ :popover-open) .hd__menu-open,
+  .hd__menu:not(:has(~ :popover-open)) .hd__menu-close {
+    display: none;
   }
 
   .hd__menu svg {
@@ -275,29 +196,81 @@ const relFor = (target?: string) => (target === '_blank' ? 'noopener noreferrer'
     stroke-linecap: round;
   }
 
-  .sheet-menu {
-    position: absolute;
-    top: 100%;
-    left: 0;
-    right: 0;
-    z-index: 50;
+  /* Open: the pane fills the screen below the header bar and stripe. */
+  .sheet-menu:popover-open {
+    position: fixed;
+    inset: var(--menu-top) 0 0;
+    width: auto;
+    height: auto;
+    margin: 0;
+    padding: 0;
+    border: 0;
     background: var(--color-black);
     color: var(--color-cream);
-    /* mockups.css gives 780px; the sheet also reaches the foot of the viewport */
-    min-height: max(780px, calc(100dvh - var(--header-height) - 12px));
+    overflow-y: auto;
+  }
+
+  /* While the menu is open, the header stays at the top of the screen and the
+     page behind the menu doesn't scroll. */
+  :global(body:has(#site-menu:popover-open)) {
+    overflow: hidden;
+  }
+
+  :global(body:has(#site-menu:popover-open)) .hd {
+    position: sticky;
+    top: 0;
+  }
+
+  .sheet-menu__content {
     padding-block: var(--space-lg) var(--space-xl);
   }
 
-  .sheet-menu ul {
-    list-style: none;
+  .sheet-menu__search {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    min-height: 3rem;
+    margin-bottom: var(--space-lg);
+    padding-inline: 1.1rem;
+    border: 2px solid rgb(var(--color-cream-rgb) / 0.6);
+    border-radius: var(--radius-pill);
+    font-size: var(--text-base);
+  }
+
+  .sheet-menu__search:focus-within {
+    outline: 3px solid var(--color-cream);
+    outline-offset: 3px;
+  }
+
+  .sheet-menu__search svg {
+    flex: 0 0 auto;
+    width: 1.1rem;
+    height: 1.1rem;
+    fill: none;
+    stroke: currentcolor;
+    stroke-width: 2.25;
+    stroke-linecap: round;
+  }
+
+  .sheet-menu__search input {
+    flex: 1;
+    min-width: 0;
+    border: 0;
+    background: transparent;
+    color: inherit;
+    font: inherit;
+  }
+
+  .sheet-menu__search input::placeholder {
+    color: rgb(var(--color-cream-rgb) / 0.8);
   }
 
   .sheet-menu li {
-    border-top: 2px solid rgba(237, 221, 200, 0.25);
+    border-top: 2px solid rgb(var(--color-cream-rgb) / 0.25);
   }
 
   .sheet-menu li:last-child {
-    border-bottom: 2px solid rgba(237, 221, 200, 0.25);
+    border-bottom: 2px solid rgb(var(--color-cream-rgb) / 0.25);
   }
 
   .sheet-menu li a {
@@ -309,7 +282,6 @@ const relFor = (target?: string) => (target === '_blank' ? 'noopener noreferrer'
     font-weight: 700;
     font-size: 1.75rem;
     letter-spacing: -0.01em;
-    color: inherit;
   }
 
   .sheet-menu li a[aria-current='page'] {
@@ -330,16 +302,5 @@ const relFor = (target?: string) => (target === '_blank' ? 'noopener noreferrer'
   .sheet-menu .btn {
     width: 100%;
     margin-top: var(--space-lg);
-  }
-
-  @media (min-width: 1024px) {
-    .hd__nav {
-      display: flex;
-    }
-
-    .hd__menu,
-    .sheet-menu {
-      display: none;
-    }
   }
 </style>
