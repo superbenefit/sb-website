@@ -127,6 +127,9 @@ const hasAside = Boolean(value.heading || value.body?.length || link);
     }
   }
 
+  /** Shown when the message was not sent for a reason the visitor can't fix: the action's own wording. */
+  const NOT_SENT = 'We could not send your message right now. Please try again in a few minutes.';
+
   let widgetId: string | undefined;
 
   function renderWidget() {
@@ -232,10 +235,15 @@ const hasAside = Boolean(value.heading || value.body?.length || link);
             showFieldError(form, field, messages ?? []);
           }
           form.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus();
-        } else if (error) {
-          showBanner(form, 'contact-bad', error.message);
+        } else {
+          // Astro gives this code, with the response's own text as the message,
+          // to an answer that isn't the action's, such as a gateway's error page.
+          showBanner(form, 'contact-bad', error?.code === 'INTERNAL_SERVER_ERROR' ? NOT_SENT : error?.message);
           resetWidget();
         }
+      } catch {
+        // No connection
+        showBanner(form, 'contact-bad', NOT_SENT);
       } finally {
         setSubmitting(false);
       }

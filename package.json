@@ -11,7 +11,7 @@
     "dev": "astro dev",
     "check": "wrangler types && astro check",
     "build": "wrangler types && astro check && astro build",
-    "test": "node --test \"test/*.test.ts\"",
+    "test": "node --test --test-concurrency=1 \"test/*.test.ts\"",
     "preview": "astro preview",
     "deploy": "npm run build && wrangler deploy",
     "astro": "astro",
