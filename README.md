@@ -27,6 +27,7 @@ cp .env.example .env   # then edit as needed
 ```bash
 npm run dev      # start Astro dev server on localhost:4321
 npm run check    # generate Worker types, then type-check (astro check)
+npm test         # build the site against a throwaway local database and test it
 ```
 
 > **Note:** Run `npm run dev` in a dedicated terminal — the process holds stdin and can cause shells to appear unresponsive if mixed with other commands.
