@@ -79,9 +79,17 @@ export async function startSite(fill: (call: Call) => Promise<void>) {
   await build(config);
   // preview() doesn't say which port it got for port 0, so it is given a free one.
   const port = await freePort();
-  const site = await preview({ ...config, server: { host: '127.0.0.1', port } });
+  const start = () => preview({ ...config, server: { host: '127.0.0.1', port } });
+  let site = await start();
   return {
     origin: `http://127.0.0.1:${port}`,
+    /** Restarts the site with no database to read. */
+    async loseDatabase() {
+      await site.stop();
+      const built = join(work, 'dist/server/wrangler.json');
+      await writeFile(built, JSON.stringify({ ...JSON.parse(await readFile(built, 'utf8')), d1_databases: [] }));
+      site = await start();
+    },
     async stop() {
       await site.stop();
       turnstile.close();

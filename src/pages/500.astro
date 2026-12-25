@@ -9,15 +9,24 @@
  *
  * "Try again" loads the requested URL again as a full page load
  * (`data-astro-reload`, https://docs.astro.build/en/guides/view-transitions/#preventing-client-side-navigation).
+ *
+ * The error may be that the database can't be read. So this page first reads
+ * what the layout reads (EmDash keeps the results for the request), and if that
+ * fails the layout leaves out the menus and settings.
  */
+import { getMenu, getSiteSettings } from 'emdash';
 import BaseLayout from '../layouts/BaseLayout.astro';
 import ErrorPage from '../components/ErrorPage.astro';
 import Button from '../components/Button.astro';
 
+const cms = await Promise.all([getSiteSettings(), ...['header', 'footer-site', 'footer-elsewhere'].map((menu) => getMenu(menu))]).then(
+  () => true,
+  () => false,
+);
 const retryHref = `${Astro.url.pathname}${Astro.url.search}`;
 ---
 
-<BaseLayout title="Server Error — SuperBenefit" description="Something went wrong on our end. Please try again." canonical={null} closingBand={false} cache={false}>
+<BaseLayout title="Server Error — SuperBenefit" description="Something went wrong on our end. Please try again." canonical={null} closingBand={false} cache={false} cms={cms}>
   <ErrorPage code={500} title="Something went wrong" message="We encountered an unexpected error. Please try again in a moment, or head back home.">
     <Button href="/" arrow>Go home</Button>
     <Button href={retryHref} variant="line" data-astro-reload>Try again</Button>
