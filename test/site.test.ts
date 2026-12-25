@@ -117,6 +117,16 @@ test('old addresses lead to pages that exist', async () => {
   }
 });
 
+test('a stored page has a lifetime and is cleared when its content changes; a search is not stored', async () => {
+  const cached = async (path: string) => (await get(path)).headers;
+  for (const path of PUBLIC) {
+    const headers = await cached(path);
+    assert.match(headers.get('cloudflare-cdn-cache-control') ?? '', /^public, max-age=\d+/, path);
+    assert.match(headers.get('cache-tag') ?? '', /(^|,)(pages|cells|updates)(,|$)/, path);
+  }
+  for (const path of ['/updates/?q=news', '/nope/']) assert.equal((await cached(path)).get('cloudflare-cdn-cache-control'), 'no-store', path);
+});
+
 let visitor = 0;
 /** Posts the contact form as a new visitor, or as the one given. */
 function send(fields: Record<string, string> = {}, ip = `192.0.2.${++visitor}`) {
