@@ -108,6 +108,8 @@ interface Props {
   bandLead?: 'page' | 'band';
   /** Cache this response under the route rule; `false` for error pages. */
   cache?: boolean;
+  /** `false` leaves out what is read from EmDash: the server error page, when the database can't be read. */
+  cms?: boolean;
 }
 
 const {
@@ -134,9 +136,10 @@ const {
   bandHref,
   bandLead,
   cache = true,
+  cms = true,
 } = Astro.props;
 
-const { data: settings, cacheHint: settingsHint } = await getSiteSettingsWithCacheHint();
+const { data: settings, cacheHint: settingsHint } = cms ? await getSiteSettingsWithCacheHint() : { data: {}, cacheHint: {} };
 if (Astro.cache?.enabled) Astro.cache.set(cache ? settingsHint : false);
 const siteName = settings.title || 'SuperBenefit';
 // Site URL in the SEO guide's order: Settings, then EMDASH_SITE_URL, then the request origin.
@@ -229,7 +232,7 @@ const page = createPublicPageContext({
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>{fullTitle}</title>
-    <EmDashHead page={page} />
+    {cms && <EmDashHead page={page} />}
     <link rel="icon" href="/favicon.ico" sizes="16x16 32x32 48x48" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <meta name="theme-color" content="#1a1a1a" />
@@ -241,13 +244,13 @@ const page = createPublicPageContext({
     {!editorRender && <ClientRouter />}
   </head>
   <body class={bodyClass}>
-    <Header cache={cache} />
+    <Header cache={cache} cms={cms} />
     <main {...seo?.edit}>
       <slot />
       {closingBand && <ClosingBand from={bandFrom} primaryLabel={bandLabel} primaryLabelRef={bandLabelRef} primaryHref={bandHref} lead={bandLead} cache={cache} />}
     </main>
     <FooterFade />
-    <Footer cache={cache} />
+    <Footer cache={cache} cms={cms} />
     <script>
       // Scroll to the #fragment after a view-transition navigation, which
       // ClientRouter does not always do on its own.

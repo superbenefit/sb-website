@@ -35,10 +35,12 @@ import { isNavLinkActive } from '../utils/nav';
 interface Props {
   /** Pass the cache hint to Astro.cache; the layout turns it off for pages that are not cached. */
   cache?: boolean;
+  /** `false` when EmDash can't be read: no menu. */
+  cms?: boolean;
 }
 
-const { cache = true } = Astro.props;
-const { data: menu, cacheHint } = await getMenuWithCacheHint('header');
+const { cache = true, cms = true } = Astro.props;
+const { data: menu, cacheHint } = cms ? await getMenuWithCacheHint('header') : { data: null, cacheHint: {} };
 if (cache && Astro.cache?.enabled) Astro.cache.set(cacheHint);
 const items = menu?.items ?? [];
 const links = items.slice(0, -1);

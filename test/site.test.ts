@@ -161,3 +161,14 @@ test('the contact form refuses bots, forged headers and floods', async () => {
   for (let i = 0; i < 6; i++) flood.push((await send({}, '198.51.100.1')).status);
   assert.deepEqual(flood, [200, 200, 200, 200, 200, 429]);
 });
+
+// Last, because the site has no database after it.
+test('visitors get the error page when the database fails', async () => {
+  await site.loseDatabase();
+  for (const path of ['/', '/nowhere/']) {
+    const response = await get(path);
+    assert.equal(response.status, 500);
+    assert.match(response.headers.get('cloudflare-cdn-cache-control') ?? '', /no-store/);
+    assert.match(await response.text(), /Something went wrong/);
+  }
+});

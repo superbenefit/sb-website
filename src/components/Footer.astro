@@ -25,13 +25,15 @@ import builtOnEth from '../assets/built-on-ethereum.webp';
 interface Props {
   /** Pass the cache hints to Astro.cache; the layout turns them off for pages that are not cached. */
   cache?: boolean;
+  /** `false` when EmDash can't be read: no menus. */
+  cms?: boolean;
 }
 
-const { cache = true } = Astro.props;
-const [siteMenu, elsewhereMenu] = await Promise.all([
-  getMenuWithCacheHint('footer-site'),
-  getMenuWithCacheHint('footer-elsewhere'),
-]);
+const { cache = true, cms = true } = Astro.props;
+const none = { data: null, cacheHint: {} };
+const [siteMenu, elsewhereMenu] = cms
+  ? await Promise.all([getMenuWithCacheHint('footer-site'), getMenuWithCacheHint('footer-elsewhere')])
+  : [none, none];
 if (cache && Astro.cache?.enabled) {
   Astro.cache.set(siteMenu.cacheHint);
   Astro.cache.set(elsewhereMenu.cacheHint);
