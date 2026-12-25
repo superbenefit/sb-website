@@ -31,6 +31,7 @@ URLs (owner decision, 2026-11-22; finding T1): `trailingSlash: 'ignore'`, Astro'
 | `/updates/`, `/updates/page/{n}/`, `/updates/{slug}/` | on demand, cached | `updates` (with each update's `cell`); the index also the `pages` entry `updates` |
 | `/home` | on demand, not cached | 301 to `/`, keeping the query string (Content model, URLs and previews) |
 | `/accelerator`, `/projects`, `/support`, `/supports` | build (`dist/client/_redirects`), not cached by the Worker | 301 to `/cells/`, Astro `redirects` in `astro.config.mjs` (issue #104) |
+| `/sitemap-index.xml`, `/sitemap-0.xml` | build (`dist/client/_redirects`), not cached by the Worker | 301 to `/sitemap.xml`, Astro `redirects` in `astro.config.mjs`: the sitemap addresses of the site before the relaunch |
 | `/projects/{slug}/` | on demand, not cached | 301 to `/cells/{slug}/`, keeping the query string (`src/pages/projects/[slug].astro`; issue #104) |
 | `/404`, `/500` | on demand, not cached (`Astro.cache.set(false)`); `/404` also answers every URL that matches no route, with status 404, and `/500` any page that throws, with status 500 ([Astro](https://docs.astro.build/en/basics/astro-pages/#custom-404-error-page)) | code |
 | `/_emdash/*` | on demand, never cached | EmDash admin and API |

@@ -109,6 +109,8 @@ test('old addresses lead to pages that exist', async () => {
     '/projects/alpha/': '/cells/alpha/',
     '/home/?a=1': '/?a=1',
     '/updates/page/1/': '/updates/',
+    '/sitemap-index.xml': '/sitemap.xml',
+    '/sitemap-0.xml': '/sitemap.xml',
   };
   for (const [from, to] of Object.entries(old)) {
     const response = await get(from);

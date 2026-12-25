@@ -80,6 +80,9 @@ export default defineConfig({
     '/projects': { status: 301, destination: '/cells/' },
     '/support': { status: 301, destination: '/cells/' },
     '/supports': { status: 301, destination: '/cells/' },
+    // The addresses the site before the relaunch gave search engines.
+    '/sitemap-index.xml': { status: 301, destination: '/sitemap.xml' },
+    '/sitemap-0.xml': { status: 301, destination: '/sitemap.xml' },
   },
   // Patterns match the request path, with or without the trailing slash
   // (trailingSlash 'ignore'). /cells/[slug] shows the cell's updates, so it is
