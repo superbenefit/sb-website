@@ -33,9 +33,9 @@ cp .env.example .env   # local test keys for the contact form and the local EMDA
 - `npm run deploy` — Build + deploy to Cloudflare Workers via Wrangler
 - `npm run edit-mode:fixture`, then `npm run edit-mode:check` — with `npm run dev` running on a fresh local database: fill one entry per route, then check that EmDash's visual editor reaches every CMS value on every route (`scripts/edit-mode/README.md`, issue #102). Run the check after changing a template that shows CMS content
 
-- `npm test` — Build the real site against a throwaway local database and test it (`test/`, about a minute; Node's own test runner)
+- `npm test` — Build the real site against a throwaway local database and test it (`test/`, about two minutes; Node's own test runner)
 
-The tests cover what could do harm: unpublished content showing, broken old addresses, a wrong sitemap, and the contact form. Bindings are local, Turnstile is a stand-in and `EMAIL` writes to a file, so nothing is sent or stored outside the machine. Don't test layout or copy. No linter is configured. Workers Builds is the only CI: it runs `npm run build` (which type-checks) on every branch and posts a preview URL on pull requests; `main` deploys to production.
+The tests cover what could do harm: unpublished content showing, broken old addresses, a wrong sitemap, and the contact form. Bindings are local, Turnstile is a stand-in and `EMAIL` writes to a file, so nothing is sent or stored outside the machine. The contact form test needs Chromium: `npx playwright install chromium`, or set `CHROMIUM_PATH`. Don't test layout or copy. No linter is configured. Workers Builds is the only CI: it runs `npm run build` (which type-checks) on every branch and posts a preview URL on pull requests; `main` deploys to production.
 
 `@axe-core/playwright` is a devDependency for the accessibility scan (C11, `docs/relaunch/issues.md`, C11 notes): it runs axe-core with the WCAG 2.1 A and AA rules from a Playwright script against `npm run dev` or `npm run preview`. No npm script runs it and no build or CI step uses it.
 
