@@ -1,7 +1,7 @@
 {
   "name": "SuperBenefit",
   "short_name": "SuperBenefit",
-  "description": "A node in the regenerative ecosystem, harnessing web3 and AI to shift power and to grow new systems of coordination.",
+  "description": "SuperBenefit runs a peer to peer accelerator for teams joining as cells, and works with communities and organizations on their own data and infrastructure.",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",

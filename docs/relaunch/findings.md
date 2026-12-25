@@ -43,7 +43,6 @@ Not checked: SPF/DKIM/DMARC, zone settings, Worker secrets, GitHub org protectio
 ### Content
 - Old messaging throughout; nothing on the accelerator, local capacity building, Pacto or ICS.
 - Owner to confirm or cut: "Governance Innovation Lab", the "NFT Energy Labeling Experiment" description, the service SLAs and $5,000 tiers.
-- `public/manifest.json` `description` still reads "A node in the regenerative ecosystem, harnessing web3 and AI…", words the content standard rules out (`brief.md`). Copy (D3); found in C10.
 - Links are consistent inside this repo (one Discord invite, Paragraph only). Across the fleet they are not: two Discord invites, Mirror and Paragraph, knowledge `.org` and `.dev`.
 
 ## Fixed
