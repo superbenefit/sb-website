@@ -368,7 +368,7 @@
     {
       "slug": "item_list",
       "label": "List of items",
-      "description": "A heading and a list of named items, each with a short line and a longer one (the supports on the cells page).",
+      "description": "A heading and a list of named items, each with a short line and a longer one.",
       "icon": "list-bullets",
       "category": "Page sections",
       "currentVersion": 1,
