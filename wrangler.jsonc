@@ -36,6 +36,11 @@
   // Scheduled publishing, plugin tasks, backups and maintenance. Cron
   // Triggers do not run on Previews.
   "triggers": { "crons": ["* * * * *"] },
+  // The governance server, which the site reads the cells from
+  // (src/loaders/governance-cells.ts). A service binding, because a Worker
+  // can't fetch another Worker on the same zone:
+  // https://developers.cloudflare.com/workers/runtime-apis/bindings/service-bindings/
+  "services": [{ "binding": "GOVERNANCE", "service": "governance-server" }],
   "send_email": [
     {
       "name": "EMAIL",
@@ -86,6 +91,9 @@
     // Astro sessions (EmDash sign-in). `wrangler preview` rejects the
     // adapter's SESSION binding without a namespace ID.
     "kv_namespaces": [{ "binding": "SESSION", "id": "b6146e12bb6f472ab6960d3735cf109a" }],
+    // The same governance server as production: the site only reads its
+    // public data, so a preview can't change anything there.
+    "services": [{ "binding": "GOVERNANCE", "service": "governance-server" }],
     "send_email": [
       {
         "name": "EMAIL",
