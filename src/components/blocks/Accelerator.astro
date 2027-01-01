@@ -1,0 +1,159 @@
+---
+/**
+ * The Peer to Peer Accelerator on the home page: what it is and how to join,
+ * what a team receives and contributes, then the name of each cell, which
+ * links to its page. The cells come from the governance server
+ * (src/utils/cells.ts). A block saved before version 2 has no lists, and
+ * shows its heading, introduction, link and the names.
+ */
+import { sanitizeHref } from 'emdash';
+import type { BlockComponentProps } from 'emdash/ui';
+import type { PageLayoutCellShowcaseBlock } from '../../../emdash-env';
+import type { Placed } from '../../utils/sections';
+import { blockRefs } from '../../utils/edit';
+import Button from '../Button.astro';
+import SectionDivider from './SectionDivider.astro';
+
+type Props = BlockComponentProps<PageLayoutCellShowcaseBlock>;
+const { value } = Astro.props;
+const place = (value as Placed<PageLayoutCellShowcaseBlock>).__place;
+const cells = place.cells?.cells ?? [];
+const ref = blockRefs(place.edit, 'layout', value._key);
+const button =
+  value._version === 1
+    ? { label: value.link_label, href: value.link_url, ref: ref('link_label') }
+    : { label: value.button_label, href: value.button_url, ref: ref('button_label') };
+const lists =
+  value._version === 1
+    ? []
+    : (['receives', 'contributes'] as const)
+        .map((field) => ({ field, heading: value[`${field}_heading`], items: value[field] ?? [] }))
+        .filter(({ items }) => items.length > 0);
+const namesHeading = value._version === 1 ? null : value.names_heading;
+---
+
+<SectionDivider from={place.before} to={place.tone} bands={place.bands} />
+<section class="accelerator on-ink" id="cells" {...ref()}>
+  <div class="wrap">
+    <div class="columns">
+      {value.heading && <h2 class="display" {...ref('heading')}>{value.heading}</h2>}
+      <div>
+        {value.intro && <p class="intro" {...ref('intro')}>{value.intro}</p>}
+        {button.label && button.href && (
+          <p class="action"><Button href={sanitizeHref(button.href)} arrow labelRef={button.ref}>{button.label}</Button></p>
+        )}
+      </div>
+    </div>
+    {lists.length > 0 && (
+      <div class="columns lists">
+        {lists.map(({ field, heading, items }) => (
+          <div>
+            {heading && <h3 {...ref(`${field}_heading`)}>{heading}</h3>}
+            <ul>
+              {items.map(({ item }, index) => <li {...ref(field, index, 'item')}>{item}</li>)}
+            </ul>
+          </div>
+        ))}
+      </div>
+    )}
+    {cells.length > 0 && (
+      <div class="names">
+        {namesHeading && <h3 {...ref('names_heading')}>{namesHeading}</h3>}
+        <ul>
+          {cells.map((cell, index) => (
+            <li><a href={cell.href}>{cell.name}</a>{index < cells.length - 1 && ','}</li>
+          ))}
+        </ul>
+      </div>
+    )}
+  </div>
+</section>
+
+<style>
+  .accelerator {
+    padding-block: var(--space-xl) var(--space-xl-half);
+    background: var(--color-charcoal);
+    color: var(--color-cream);
+  }
+
+  .columns {
+    display: grid;
+    gap: var(--space-md);
+  }
+
+  h2 {
+    font-size: clamp(2.25rem, 1.6rem + 2.4vw, 3.5rem);
+  }
+
+  .intro {
+    font-size: var(--text-lg);
+    line-height: 1.5;
+  }
+
+  .action {
+    display: flex;
+    margin-top: var(--space-lg);
+  }
+
+  .lists {
+    gap: var(--space-xl-half);
+    margin-top: var(--space-xl);
+  }
+
+  .lists h3 {
+    color: var(--color-gold);
+  }
+
+  .lists ul {
+    margin-top: var(--space-md);
+  }
+
+  .lists li {
+    padding-block: 0.35rem;
+    font-size: 1.1875rem;
+    line-height: 1.45;
+  }
+
+  .names {
+    margin-top: var(--space-xl-half);
+  }
+
+  .names h3 {
+    font-family: var(--font-sans);
+    font-size: var(--text-base);
+    font-weight: 600;
+    line-height: 1.5;
+  }
+
+  .names ul {
+    display: flex;
+    flex-wrap: wrap;
+    column-gap: 0.3em;
+    margin-top: 0.35rem;
+    font-family: var(--font-serif);
+    font-size: 1.25rem;
+    font-weight: 700;
+    line-height: 1.6;
+  }
+
+  .names a {
+    color: var(--color-orange);
+  }
+
+  .names a:hover {
+    text-decoration: underline 2px;
+    text-underline-offset: 0.2em;
+  }
+
+  @media (min-width: 900px) {
+    .columns {
+      grid-template-columns: 1fr 1fr;
+      gap: var(--space-xl-half);
+    }
+
+    .names ul {
+      font-size: 1.5rem;
+      line-height: 1.4;
+    }
+  }
+</style>

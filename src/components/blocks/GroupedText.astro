@@ -1,0 +1,165 @@
+---
+/**
+ * Grouped text: a heading, then text in groups, in two columns. Each heading
+ * in the text starts a group. A group of several paragraphs takes the full
+ * width with its paragraphs in the columns; a shorter one takes one column.
+ * Numbered, the groups are steps, three to a row. Cream or charcoal (its
+ * Background setting).
+ *
+ * The groups are one rich text field, not a list, because an EmDash repeater
+ * takes no rich text, and the text has links.
+ */
+import type { PortableTextBlock } from 'emdash';
+import type { BlockComponentProps } from 'emdash/ui';
+import type { PageLayoutGroupedTextBlock } from '../../../emdash-env';
+import type { Placed } from '../../utils/sections';
+import { blockRefs } from '../../utils/edit';
+import RichText from '../rich-text/RichText.astro';
+import SectionDivider from './SectionDivider.astro';
+import '../../styles/parts/sec.css';
+
+type Props = BlockComponentProps<PageLayoutGroupedTextBlock>;
+const { value } = Astro.props;
+const place = (value as Placed<PageLayoutGroupedTextBlock>).__place;
+const ink = place.tone === 'charcoal';
+const ref = blockRefs(place.edit, 'layout', value._key);
+
+const isHeading = (block: PortableTextBlock) => /^h\d$/.test(String(block.style));
+const groups: PortableTextBlock[][] = [];
+for (const block of value.body ?? []) {
+  if (groups.length === 0 || isHeading(block)) groups.push([]);
+  groups.at(-1)!.push(block);
+}
+const isWide = (group: PortableTextBlock[]) => group.filter((block) => !isHeading(block)).length > 1;
+const List = value.numbered ? 'ol' : 'div';
+const Item = value.numbered ? 'li' : 'div';
+---
+
+<SectionDivider from={place.before} to={place.tone} bands={place.bands} />
+<section class:list={['sec', { 'sec--ink on-ink': ink }]} {...ref()}>
+  <div class="wrap">
+    {value.heading && (
+      <div class="sec__head">
+        <h2 class="display" {...ref('heading')}>{value.heading}</h2>
+      </div>
+    )}
+    {groups.length > 0 && (
+      <List class:list={['groups', { 'groups--steps': value.numbered, 'groups--spaced': groups.some(isWide) }]}>
+        {groups.map((group) => (
+          <Item class:list={['group', { 'group--wide': !value.numbered && isWide(group) }]}>
+            <RichText value={group} inherit editRef={ref('body')} />
+          </Item>
+        ))}
+      </List>
+    )}
+    {value.note && value.note.length > 0 && (
+      <div class="note">
+        <RichText value={value.note} inherit editRef={ref('note')} />
+      </div>
+    )}
+  </div>
+</section>
+
+<style>
+  .sec__head {
+    margin-bottom: var(--space-xl-half);
+  }
+
+  .groups,
+  .note {
+    line-height: 1.55;
+  }
+
+  .groups {
+    display: grid;
+    gap: var(--space-xl-half);
+  }
+
+  .groups--spaced {
+    row-gap: var(--space-xl);
+  }
+
+  .group :global(h3) {
+    font-size: var(--text-xl);
+    color: var(--color-red-deep);
+  }
+
+  .sec--ink .group :global(h3) {
+    color: var(--color-gold);
+  }
+
+  .groups--steps .group :global(h3) {
+    color: inherit;
+  }
+
+  .group :global(.prose > * + *) {
+    margin-top: 0.6em;
+  }
+
+  .group--wide :global(.prose > * + *) {
+    margin-top: var(--space-md);
+  }
+
+  .note {
+    max-width: 62ch;
+    margin-top: var(--space-xl-half);
+  }
+
+  .groups--steps {
+    counter-reset: step;
+  }
+
+  .groups--steps .group {
+    display: grid;
+    grid-template-columns: 3rem minmax(0, 1fr);
+    gap: var(--space-md);
+    counter-increment: step;
+  }
+
+  .groups--steps .group::before {
+    content: counter(step);
+    font-family: var(--font-serif);
+    font-size: 3.5rem;
+    font-weight: 900;
+    line-height: 0.8;
+    color: var(--color-orange);
+  }
+
+  @media (min-width: 900px) {
+    .groups {
+      grid-template-columns: 1fr 1fr;
+    }
+
+    .group--wide {
+      grid-column: 1 / -1;
+    }
+
+    .group--wide :global(.prose) {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: var(--space-lg) var(--space-xl-half);
+    }
+
+    .group--wide :global(.prose > *) {
+      margin-top: 0;
+    }
+
+    .group--wide :global(h3) {
+      grid-column: 1 / -1;
+    }
+
+    .groups--steps {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+
+    .groups--steps .group {
+      grid-template-columns: minmax(0, 1fr);
+      align-content: start;
+      gap: var(--space-lg);
+    }
+
+    .groups--steps .group::before {
+      font-size: 5.5rem;
+    }
+  }
+</style>

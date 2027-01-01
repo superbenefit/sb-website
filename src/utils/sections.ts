@@ -15,9 +15,15 @@
  * https://docs.emdashcms.com/guides/page-layouts/); the home page has its own
  * hero. A section's own colour comes from its type (and, for a text section,
  * its Background setting).
+ *
+ * The cells are read here, not in the sections that show them: a section
+ * renders after the response headers are sent, too late to keep a page out of
+ * the cache when the governance server can't be reached (`cache`).
  */
 import { getEmDashEntry } from 'emdash';
 import type { CacheHint, ContentEntry, EditProxy } from 'emdash';
+import { getCells } from './cells';
+import type { Cells } from './cells';
 import { fieldRef } from './edit';
 import type { EditAttrs } from './edit';
 import type { Page, PageLayoutBlock } from '../../emdash-env';
@@ -48,6 +54,8 @@ export interface Place {
    * so it travels with the section's place. Absent with no page entry.
    */
   edit?: EditProxy;
+  /** The cells, for the sections that show them. */
+  cells?: Cells;
 }
 
 /** A section: one block of the page's Sections field. */
@@ -55,6 +63,9 @@ export type SectionBlock = PageLayoutBlock;
 
 /** Block types whose consecutive blocks render as one section (Place.group). */
 const GROUPED = new Set<SectionBlock['_type']>(['offer_panel', 'service']);
+
+/** Block types that show the cells (Place.cells). */
+const WITH_CELLS = new Set<SectionBlock['_type']>(['cell_showcase', 'cell_list']);
 
 /** The "Hero colour" field's options (seed/seed.json) and the hero each gives. */
 const HERO_COLOURS: Record<NonNullable<Page['hero_colour']>, Exclude<HeroVariant, 'home'>> = {
@@ -89,7 +100,9 @@ export type Hero = { [K in HeroField]?: string | null } & {
 
 export interface PageSections {
   entry: ContentEntry<Page> | null;
-  cacheHint: CacheHint | undefined;
+  cacheHints: CacheHint[];
+  /** False when the cells couldn't all be read: the page must not be stored. */
+  cache: boolean;
   hero: Hero;
   /** The sections after the hero. */
   sections: Placed[];
@@ -109,6 +122,7 @@ function heroTone(hero: HeroVariant): Tone {
 function toneOf(block: SectionBlock): Tone {
   switch (block._type) {
     case 'text_section':
+    case 'grouped_text':
       return block.background === 'Charcoal' ? 'charcoal' : 'cream';
     case 'offer_panel':
       return 'doors';
@@ -122,7 +136,7 @@ function toneOf(block: SectionBlock): Tone {
 /** Places the sections that follow the hero, whose place is `hero`. */
 export function placeSections(
   layout: readonly SectionBlock[],
-  options: { hero: HeroVariant; heroArt: boolean; edit?: EditProxy },
+  options: { hero: HeroVariant; heroArt: boolean; edit?: EditProxy; cells?: Cells },
   hero: Place,
 ): Pick<PageSections, 'sections' | 'lastTone' | 'lastBands'> {
   const sections: Placed[] = [];
@@ -137,7 +151,7 @@ export function placeSections(
     const tone = toneOf(block);
     if (last) last.__place.after = tone;
     else hero.after = tone;
-    const place: Place = { before, bands, tone, after: null, hero: options.hero, heroArt: options.heroArt, edit: options.edit };
+    const place: Place = { before, bands, tone, after: null, hero: options.hero, heroArt: options.heroArt, edit: options.edit, cells: options.cells };
     if (GROUPED.has(block._type)) place.group = [];
     sections.push({ ...block, __place: place });
     before = tone;
@@ -179,10 +193,12 @@ export async function getPageSections(slug: string, options: { fallback: string;
     : { heading: name, ref: () => ({}), place };
 
   const blocks = Array.isArray(data?.layout) ? data.layout : [];
-  const placed = placeSections(blocks, { hero: variant, heroArt, edit }, place);
+  const cells = blocks.some((block) => WITH_CELLS.has(block._type)) ? await getCells() : undefined;
+  const placed = placeSections(blocks, { hero: variant, heroArt, edit, cells }, place);
   return {
     entry: entry ?? null,
-    cacheHint,
+    cacheHints: [cacheHint, cells?.cacheHint].filter((hint): hint is CacheHint => hint !== undefined),
+    cache: cells?.complete ?? true,
     hero,
     ...placed,
     title: hero.heading,

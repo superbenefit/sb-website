@@ -47,13 +47,12 @@ interface Props {
 const { items, page, totalPages, total, cells, categories, tag, query, cacheHints } = Astro.props;
 
 const pageEntry = await getPageSections('updates', { fallback: 'Updates' });
-const pageHint = pageEntry.cacheHint;
 // A search can be any text, so its results are not stored in the cache; the
 // filter and sort have a fixed set of values and are cached like the plain list.
 // The layout turns the cache off for a search (`cache`), as for the error pages:
 // it sets its own hint after this, which would turn the cache back on.
-if (Astro.cache?.enabled && !query.q) {
-  for (const hint of [pageHint, ...cacheHints]) if (hint) Astro.cache.set(hint);
+if (Astro.cache?.enabled && !query.q && pageEntry.cache) {
+  for (const hint of [...pageEntry.cacheHints, ...cacheHints]) Astro.cache.set(hint);
 }
 
 const title = pageEntry.title;
@@ -74,7 +73,7 @@ const older = page < totalPages ? pageHref(page + 1) : null;
   collection="pages"
   pageNumber={page}
   noindex={narrowed || query.sort === 'oldest'}
-  cache={!query.q}
+  cache={!query.q && pageEntry.cache}
   bandFrom="cream"
 >
   <PageSections page={pageEntry} />

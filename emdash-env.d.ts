@@ -45,7 +45,22 @@ export interface PageLayoutCellShowcaseV1Block {
   "link_url"?: string | null;
 }
 
-export type PageLayoutCellShowcaseBlock = PageLayoutCellShowcaseV1Block;
+export interface PageLayoutCellShowcaseV2Block {
+  _type: "cell_showcase";
+  _version: 2;
+  _key: string;
+  "heading"?: string | null;
+  "intro"?: string | null;
+  "button_label"?: string | null;
+  "button_url"?: string | null;
+  "receives_heading"?: string | null;
+  "receives"?: { "item": string }[] | null;
+  "contributes_heading"?: string | null;
+  "contributes"?: { "item": string }[] | null;
+  "names_heading"?: string | null;
+}
+
+export type PageLayoutCellShowcaseBlock = PageLayoutCellShowcaseV1Block | PageLayoutCellShowcaseV2Block;
 
 export interface PageLayoutCellListV1Block {
   _type: "cell_list";
@@ -69,6 +84,19 @@ export interface PageLayoutLatestUpdatesV1Block {
 }
 
 export type PageLayoutLatestUpdatesBlock = PageLayoutLatestUpdatesV1Block;
+
+export interface PageLayoutGroupedTextV1Block {
+  _type: "grouped_text";
+  _version: 1;
+  _key: string;
+  "heading"?: string | null;
+  "body"?: PortableTextBlock[] | null;
+  "numbered"?: boolean | null;
+  "note"?: PortableTextBlock[] | null;
+  "background"?: "Cream" | "Charcoal" | null;
+}
+
+export type PageLayoutGroupedTextBlock = PageLayoutGroupedTextV1Block;
 
 export interface PageLayoutItemListV1Block {
   _type: "item_list";
@@ -107,7 +135,7 @@ export interface PageLayoutContactFormV1Block {
 
 export type PageLayoutContactFormBlock = PageLayoutContactFormV1Block;
 
-export type PageLayoutBlock = PageLayoutTextSectionBlock | PageLayoutOfferPanelBlock | PageLayoutCellShowcaseBlock | PageLayoutCellListBlock | PageLayoutLatestUpdatesBlock | PageLayoutItemListBlock | PageLayoutServiceBlock | PageLayoutContactFormBlock;
+export type PageLayoutBlock = PageLayoutTextSectionBlock | PageLayoutOfferPanelBlock | PageLayoutCellShowcaseBlock | PageLayoutCellListBlock | PageLayoutLatestUpdatesBlock | PageLayoutGroupedTextBlock | PageLayoutItemListBlock | PageLayoutServiceBlock | PageLayoutContactFormBlock;
 
 export interface Page {
   id: string;
@@ -139,7 +167,7 @@ export interface Cell {
   title: string;
   summary: string;
   cell_status: "active" | "applicant" | "past";
-  cover: { id: string; src?: string; alt?: string; caption?: string; width?: number; height?: number; filename?: string; mimeType?: string; blurhash?: string; dominantColor?: string; focalX?: number; focalY?: number; provider?: string; previewUrl?: string; meta?: Record<string, unknown>; darkVariant?: { id: string; src?: string; alt?: string; caption?: string; width?: number; height?: number; filename?: string; mimeType?: string; blurhash?: string; dominantColor?: string; focalX?: number; focalY?: number; provider?: string; previewUrl?: string; meta?: Record<string, unknown> } };
+  cover?: { id: string; src?: string; alt?: string; caption?: string; width?: number; height?: number; filename?: string; mimeType?: string; blurhash?: string; dominantColor?: string; focalX?: number; focalY?: number; provider?: string; previewUrl?: string; meta?: Record<string, unknown>; darkVariant?: { id: string; src?: string; alt?: string; caption?: string; width?: number; height?: number; filename?: string; mimeType?: string; blurhash?: string; dominantColor?: string; focalX?: number; focalY?: number; provider?: string; previewUrl?: string; meta?: Record<string, unknown> } };
   logo?: { id: string; src?: string; alt?: string; caption?: string; width?: number; height?: number; filename?: string; mimeType?: string; blurhash?: string; dominantColor?: string; focalX?: number; focalY?: number; provider?: string; previewUrl?: string; meta?: Record<string, unknown>; darkVariant?: { id: string; src?: string; alt?: string; caption?: string; width?: number; height?: number; filename?: string; mimeType?: string; blurhash?: string; dominantColor?: string; focalX?: number; focalY?: number; provider?: string; previewUrl?: string; meta?: Record<string, unknown> } };
   body?: PortableTextBlock[];
   stakeholders?: string;

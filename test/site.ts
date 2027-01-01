@@ -5,7 +5,7 @@
  * redirects and caching work differently under `astro dev`.
  *
  * Nothing leaves this machine: bindings are local, so EMAIL writes messages to
- * a file, and Turnstile is a stand-in.
+ * a file, and Turnstile and the governance server are stand-ins.
  */
 import cloudflare from '@astrojs/cloudflare';
 import { build, dev, preview } from 'astro';
@@ -37,6 +37,9 @@ async function freePort(): Promise<number> {
   return port;
 }
 
+/** What the governance server answers: its cells, or an error while it is `down`. */
+export const governance: { down: boolean; cells: { slug: string; state: string; name: string; description?: string; website?: string }[] } = { down: false, cells: [] };
+
 export async function startSite(fill: (call: Call) => Promise<void>) {
   const work = await mkdtemp(join(tmpdir(), 'sb-website-test-'));
   const turnstile = createServer(async (request, response) => {
@@ -45,6 +48,12 @@ export async function startSite(fill: (call: Call) => Promise<void>) {
     response.end(JSON.stringify({ success: new URLSearchParams(body).get('response') === HUMAN }));
   });
   const turnstileOrigin = `http://127.0.0.1:${await listen(turnstile)}`;
+
+  const governanceServer = createServer((_request, response) => {
+    response.statusCode = governance.down ? 503 : 200;
+    response.end(JSON.stringify({ cells: governance.cells }));
+  });
+  const governanceOrigin = `http://127.0.0.1:${await listen(governanceServer)}`;
 
   // The repo's Wrangler config, with test values for the secrets.
   const root = fileURLToPath(new URL('..', import.meta.url));
@@ -65,6 +74,14 @@ export async function startSite(fill: (call: Call) => Promise<void>) {
           enforce: 'pre',
           transform: (code, id) =>
             id.includes('src/actions/contact.ts') ? code.replace('https://challenges.cloudflare.com', turnstileOrigin) : undefined,
+        },
+        {
+          name: 'governance-stand-in',
+          enforce: 'pre',
+          transform: (code, id) =>
+            id.includes('src/loaders/governance-cells.ts')
+              ? code.replace('env.GOVERNANCE.fetch', 'fetch').replace(/https:\/\/governance(-server|\.superbenefit\.org)'/g, `${governanceOrigin}'`)
+              : undefined,
         },
       ],
     },
@@ -93,6 +110,7 @@ export async function startSite(fill: (call: Call) => Promise<void>) {
     async stop() {
       await site.stop();
       turnstile.close();
+      governanceServer.close();
       await rm(work, { recursive: true, force: true });
     },
   };

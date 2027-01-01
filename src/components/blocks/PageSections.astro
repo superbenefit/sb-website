@@ -8,9 +8,10 @@
 import { Blocks, defineBlockComponents } from 'emdash/ui';
 import type { PageSections, SectionBlock } from '../../utils/sections';
 import Hero from '../Hero.astro';
+import Accelerator from './Accelerator.astro';
 import CellList from './CellList.astro';
-import CellShowcase from './CellShowcase.astro';
 import ContactForm from './ContactForm.astro';
+import GroupedText from './GroupedText.astro';
 import ItemList from './ItemList.astro';
 import LatestUpdates from './LatestUpdates.astro';
 import OfferPanel from './OfferPanel.astro';
@@ -25,9 +26,10 @@ const { page } = Astro.props;
 const components = defineBlockComponents<SectionBlock>({
   text_section: TextSection,
   offer_panel: OfferPanel,
-  cell_showcase: CellShowcase,
+  cell_showcase: Accelerator,
   cell_list: CellList,
   latest_updates: LatestUpdates,
+  grouped_text: GroupedText,
   item_list: ItemList,
   service: Service,
   contact_form: ContactForm,
