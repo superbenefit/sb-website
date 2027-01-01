@@ -948,7 +948,7 @@
     {
       "slug": "accelerator-prompt",
       "title": "Join as a cell",
-      "description": "One line pointing aligned teams to the Peer to Peer Accelerator.",
+      "description": "One line pointing teams to the Peer to Peer Accelerator.",
       "keywords": [
         "accelerator",
         "cell",
@@ -972,7 +972,7 @@
             {
               "_type": "span",
               "_key": "s11",
-              "text": "Aligned teams can join SuperBenefit as cells through the Peer to Peer Accelerator. ",
+              "text": "A team whose work aligns with SuperBenefit’s purpose can join as a cell through the Peer to Peer Accelerator. ",
               "marks": []
             },
             {

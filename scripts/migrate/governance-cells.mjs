@@ -65,7 +65,7 @@ const ACCELERATOR_PAGE = [
 
 **The General Circle** is made up of delegates from the cells and from SuperBenefit. It handles work across cells, such as shared costs, legal filings and disputes.
 
-**The community** is everyone who takes part. Its members agree on SuperBenefit’s values.`),
+**The community** is everyone who takes part in SuperBenefit. Its members agree to SuperBenefit’s values.`),
     link_label: 'See how each part works',
     link_url: `${GOVERNANCE}/`,
     background: 'Charcoal',
@@ -78,21 +78,21 @@ const ACCELERATOR_PAGE = [
     body: text(`
 ### Financial and legal infrastructure
 
-**Bank account:** your team can use SuperBenefit DAO’s shared bank account, and only your team decides how its money is used.
+**Registered nonprofit:** Your team can work as part of SuperBenefit DAO LLC, a registered nonprofit. A team that needs to sign its own agreements can set up a series, which is a part of the LLC that the team runs itself.
 
-**Registered nonprofit:** to sign agreements, your team can ask for a series, a part of SuperBenefit DAO LLC that your team runs. A team with a series can have its own bank account.
+**Bank account:** Your team can keep its money in a bank account it shares with other teams, or in a dedicated account if it has a series. Either way, only your team decides how its money is used.
 
 ### Technical infrastructure
 
-**Governance:** your team can reuse our agreements and policies, start proposals on GitHub, and show its account and members on its own site with our data, as All In For Sport does.
+**Governance:** Your team can adapt our agreements and policies, discuss and track proposals on GitHub, and show its members and account on its own website.
 
-**Knowledge:** your team can use the articles, patterns and definitions in the [Knowledge Garden](https://knowledge.superbenefit.org/), and publish its own there.
+**Knowledge:** The [Knowledge Garden](https://knowledge.superbenefit.org/) has articles, patterns and definitions about decentralized organizing. Your team can use them and publish its own.
 
-**Coordination:** your team can work in SuperBenefit’s GitHub organization, as DAO Primitives does, talk with other cells on Discord, and ask the General Circle to organize shared work.
+**Coordination:** Your team can run its projects in SuperBenefit’s GitHub organization, talk with other cells on Discord, and ask the General Circle to organize work that several cells share.
 
-**Website hosting:** your team can host its website with SuperBenefit or use its own hosting.
+**Website hosting:** SuperBenefit can host your team’s website, or your team can use its own hosting.
 
-**App stores:** accounts for publishing apps are coming soon.
+**App stores:** Your team will be able to publish apps through SuperBenefit’s accounts. This is coming soon.
 
 ### Hands-on help
 
@@ -117,7 +117,7 @@ Other cells can ask your team for help, as you can ask them.
 
 ### Shared responsibility
 
-The cells run SuperBenefit DAO together. Your team can have delegates in the General Circle. It follows SuperBenefit’s agreements and policies, and gives its contributors a way to take part in the community.
+The cells run SuperBenefit DAO together. Your team follows SuperBenefit’s agreements and policies, can have delegates in the General Circle, and gives its contributors a way to take part in the community.
 
 ### Articles and guides
 
@@ -132,7 +132,7 @@ Your team writes up what it learns for the [Knowledge Garden](https://knowledge.
     body: text(`
 ### Talk to us
 
-Tell us what your team does and needs. Its work must align with SuperBenefit’s purpose, and it needs a multisig, a shared wallet, on Ethereum.
+Tell us what your team does and needs. Your team’s work must align with SuperBenefit’s purpose. Your team also needs a multisig on Ethereum, which is a wallet that several people sign for.
 
 ### Make a proposal
 
@@ -144,9 +144,16 @@ Fill in one form with your cell’s details. Your cell then shows on the governa
   },
 ];
 
+const ABOUT = [
+  ['Working with us', '### Working with us\n\nA team whose work aligns with SuperBenefit’s purpose can join as a cell through the [Peer to Peer Accelerator](/cells/). Other communities and organizations can work with us through our [services](/services/).'],
+  ['Projects', '### Cells\n\nEach cell runs its own projects. The [accelerator page](/cells/) lists the cells and explains how a team can join.'],
+  ['What we publish', '### What we publish\n\nThe [Knowledge Garden](https://knowledge.superbenefit.org/) has our articles, patterns and definitions about decentralized organizing, and the case studies of our Reimagining Power Project.\n\nTo talk about any of this, [get in touch](/contact/).'],
+];
+
 /** A page or cell's changes: `seo` and `slug` replace, `data` takes the entry's data and returns the fields to change. */
 const PAGES = {
   home: {
+    seo: { description: 'SuperBenefit runs a peer to peer accelerator for self-directed teams, and works with communities and organizations on their own data and infrastructure.' },
     data: ({ layout }) => ({
       second_button_label: 'See the teams',
       layout: layout.map((block) => (block._type === 'cell_showcase' ? { _type: 'cell_showcase', _version: 2, _key: block._key, ...HOME_ACCELERATOR } : block)),
@@ -170,7 +177,7 @@ const PAGES = {
   about: {
     seo: { description: 'SuperBenefit is a worker self-directed nonprofit. Its member cells run their own projects, which share its purpose. Read how it is organized and how to work with it.' },
     data: ({ layout }) => ({
-      layout: layout.map((block) => ({ ...block, body: replaceUnder(block.body, 'Projects', '### Cells\n\nEach cell runs its own projects. The [accelerator page](/cells/) lists the cells and explains how a team can join.') })),
+      layout: layout.map((block) => ({ ...block, body: ABOUT.reduce((body, [heading, markdown]) => replaceUnder(body, heading, markdown), block.body) })),
     }),
   },
   services: {
