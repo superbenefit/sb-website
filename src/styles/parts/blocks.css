@@ -1,5 +1,5 @@
 /*
- * Support and service items: `.blocks` and `.block`.
+ * Items of a list: `.blocks` and `.block`.
  * Copied from docs/relaunch/mockups/mockups.css; keep the values in step.
  */
 .blocks {
@@ -43,10 +43,6 @@
    (RichText), held to the same measure as the paragraph it stands for. */
 .block__main > .prose {
   max-width: 62ch;
-}
-
-.block .ledger {
-  margin: 0px;
 }
 
 @media (min-width: 900px) {
