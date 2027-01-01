@@ -41,17 +41,20 @@ interface Props {
   /** The tag the list is narrowed to, if any. */
   tag: { slug: string; label: string } | null;
   query: UpdatesQuery;
+  /** False when the governance server couldn't be reached: the page is not stored. */
+  complete: boolean;
   cacheHints: CacheHint[];
 }
 
-const { items, page, totalPages, total, cells, categories, tag, query, cacheHints } = Astro.props;
+const { items, page, totalPages, total, cells, categories, tag, query, complete, cacheHints } = Astro.props;
 
 const pageEntry = await getPageSections('updates', { fallback: 'Updates' });
 // A search can be any text, so its results are not stored in the cache; the
 // filter and sort have a fixed set of values and are cached like the plain list.
 // The layout turns the cache off for a search (`cache`), as for the error pages:
 // it sets its own hint after this, which would turn the cache back on.
-if (Astro.cache?.enabled && !query.q && pageEntry.cache) {
+const cache = !query.q && pageEntry.cache && complete;
+if (Astro.cache?.enabled && cache) {
   for (const hint of [...pageEntry.cacheHints, ...cacheHints]) Astro.cache.set(hint);
 }
 
@@ -73,7 +76,7 @@ const older = page < totalPages ? pageHref(page + 1) : null;
   collection="pages"
   pageNumber={page}
   noindex={narrowed || query.sort === 'oldest'}
-  cache={!query.q && pageEntry.cache}
+  cache={cache}
   bandFrom="cream"
 >
   <PageSections page={pageEntry} />

@@ -18,6 +18,8 @@
  * body or cell, no element for it. The end block always keeps the link
  * to all updates.
  */
+import { getLiveEntry } from 'astro:content';
+import { LiveEntryNotFoundError } from 'astro/content/runtime';
 import { decodeSlug, getEmDashEntry } from 'emdash';
 import { fieldRef } from '../../utils/edit';
 import BaseLayout from '../../layouts/BaseLayout.astro';
@@ -26,6 +28,7 @@ import WaveDivider from '../../components/WaveDivider.astro';
 import ImageSlot from '../../components/ImageSlot.astro';
 import CellCard from '../../components/CellCard.astro';
 import RichText from '../../components/rich-text/RichText.astro';
+import { toCell } from '../../utils/cells';
 import { bylineNames, formatUpdateDate } from '../../utils/updates';
 import '../../styles/parts/sec.css';
 import '../../styles/parts/more.css';
@@ -41,15 +44,22 @@ if (error) throw error;
 if (!update) {
   return Astro.rewrite('/404');
 }
+// The cell's name, description and logo come from the governance server; its
+// cover from its entry (src/utils/cells.ts).
+const cellEntry = update.references?.cell.entries[0] ?? null;
+const governance = cellEntry?.data.slug ? await getLiveEntry('governanceCells', cellEntry.data.slug) : null;
+const unlisted = LiveEntryNotFoundError.is(governance?.error);
+const unreachable = Boolean(governance?.error) && !unlisted;
+if (unreachable) console.error('[cells]', governance?.error);
+const cell = cellEntry && governance && !unlisted ? toCell(governance.entry?.data ?? null, cellEntry) : null;
 // Tags the response with this entry and its cell, so publishing either
 // purges the cached page (B6, #33).
-if (Astro.cache?.enabled) Astro.cache.set(cacheHint);
+if (Astro.cache?.enabled && !unreachable) Astro.cache.set(cacheHint);
 
 const { data } = update;
 const title = data.title || 'Update';
 const date = data.publishedAt;
 const author = bylineNames(data.bylines);
-const cell = update.references?.cell.entries[0] ?? null;
 // Categories and tags come with the entry (`data.terms`,
 // https://docs.emdashcms.com/guides/taxonomies/#display-an-entrys-terms).
 const [category] = data.terms?.category ?? [];
@@ -67,6 +77,7 @@ const ref = (field: string) => fieldRef(update.edit, field);
   dateModified={data.updatedAt}
   authorName={author ?? undefined}
   bandFrom="cream"
+  cache={!unreachable}
 >
   <PageHero title={title} variant="gold" compact refs={{ title: ref('title'), section: update.edit }}>
     <Fragment slot="meta">
@@ -101,7 +112,7 @@ const ref = (field: string) => fieldRef(update.edit, field);
           {cell && (
             <>
               <p class="caps">About the cell</p>
-              <CellCard cell={cell} coverRatio="3 / 1" />
+              <CellCard cell={cell} />
             </>
           )}
           <a class="more" href="/updates/"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6" /></svg> All updates</a>

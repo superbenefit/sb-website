@@ -1,20 +1,4 @@
-/* Project card and its grid: the `pgrid` and `cc` rules in
-   docs/relaunch/mockups/mockups.css, copied unchanged. */
-
-.pgrid {
-  display: grid;
-  gap: var(--space-lg);
-}
-
-@media (min-width: 760px) {
-  .pgrid {
-    grid-template-columns: repeat(2, minmax(0px, 1fr));
-  }
-}
-
-.pgrid > li {
-  display: flex;
-}
+/* Cell card: the `cc` rules in docs/relaunch/mockups/mockups.css. */
 
 .cc {
   position: relative;
@@ -44,7 +28,7 @@
 
 .cc__cover {
   position: relative;
-  aspect-ratio: 16 / 9;
+  aspect-ratio: 3 / 1;
   border-bottom: var(--rule);
 }
 
@@ -60,28 +44,7 @@
   padding: 1.25rem;
 }
 
-.cc__head {
-  display: flex;
-  align-items: center;
-  gap: var(--space-md);
-}
-
-.cc__head .logo-slot {
-  width: 3.5rem;
-  height: 3.5rem;
-  background: var(--color-cream);
-  flex: 0 0 auto;
-}
-
-.cc__meta {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-xs) var(--space-md);
-}
-
-.cc h2,
-.cc h3 {
+.cc h2 {
   font-family: var(--font-serif);
   font-weight: 700;
   font-size: clamp(1.5rem, 1.25rem + 1.1vw, 2rem);
@@ -90,18 +53,15 @@
   text-wrap: balance;
 }
 
-.cc h2 a::after,
-.cc h3 a::after {
+.cc h2 a::after {
   content: "";
   position: absolute;
   inset: 0px;
 }
 
-/* In EmDash's edit mode the name carries a visual editing ref (it has none
-   otherwise): the card's parts are then edited one by one, so the link stops
-   covering the card (issue #102). */
-.cc h2 a[data-emdash-ref]::after,
-.cc h3 a[data-emdash-ref]::after {
+/* In EmDash's edit mode the cover carries a visual editing ref (it has none
+   otherwise), so the link stops covering the card (issue #102). */
+.cc:has([data-emdash-ref]) h2 a::after {
   content: none;
 }
 

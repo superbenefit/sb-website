@@ -37,7 +37,7 @@ export const GET: APIRoute = async ({ params, url, cache }) => {
     for (const entry of pageUrls) {
       lines.push('  <url>');
       lines.push(`    <loc>${escapeXml(`${siteUrl}${entry.path}`)}</loc>`);
-      lines.push(`    <lastmod>${escapeXml(entry.lastmod)}</lastmod>`);
+      if (entry.lastmod) lines.push(`    <lastmod>${escapeXml(entry.lastmod)}</lastmod>`);
       if (entry.image) {
         lines.push('    <image:image>');
         lines.push(`      <image:loc>${escapeXml(entry.image)}</image:loc>`);

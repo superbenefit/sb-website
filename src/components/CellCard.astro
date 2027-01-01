@@ -1,53 +1,34 @@
 ---
 /**
- * Cell card: the `cc` card in docs/relaunch/mockups/pages/projects.html,
- * rules in src/styles/parts/cc.css. Cover, then logo, status and place,
- * the name linking to the cell's page (the link covers the whole card),
- * the summary and "View cell". The logo and the place are left out when
- * the cell has none, as the mockup's Pacto card shows; so is the cover.
- * Put cards in `<ul class="pgrid">`, one per `<li>`.
- *
- * `coverRatio` replaces the cover's 16:9 (the `cc__cover` rule) with another
- * CSS aspect-ratio, as the update page's card does (pages/update.html,
- * `style="aspect-ratio: 3 / 1;"`). Without it the card is unchanged.
+ * The card of a cell, at the end of an update: the `cc` card in
+ * docs/relaunch/mockups/pages/update.html, rules in src/styles/parts/cc.css.
+ * Cover, logo, the name linking to the cell's page (the link covers the whole
+ * card), the description and "View cell". Whatever the cell lacks is left out.
  */
-import type { EditProxy, InferCollectionData } from 'emdash';
+import type { Cell } from '../utils/cells';
 import { fieldRef } from '../utils/edit';
+import CellLogo from './CellLogo.astro';
 import ImageSlot from './ImageSlot.astro';
-import StatusBadge from './StatusBadge.astro';
 import '../styles/parts/cc.css';
 
 interface Props {
-  /** A cell entry; its `edit` proxy annotates the card for visual editing (src/utils/edit.ts). */
-  cell: { id: string; data: InferCollectionData<'cells'>; edit?: EditProxy };
-  /** Heading level of the name: h2 in the All cells section. */
-  as?: 'h2' | 'h3';
-  /** CSS aspect-ratio for the cover, e.g. "3 / 1"; the rule's 16:9 otherwise. */
-  coverRatio?: string;
+  cell: Cell;
 }
 
-const { cell, as: Heading = 'h2', coverRatio } = Astro.props;
-const { title, summary, cell_status, location, logo, cover, slug } = cell.data;
-const href = `/cells/${slug ?? cell.id}/`;
-const ref = (field: string) => fieldRef(cell.edit, field);
+const { cell } = Astro.props;
+const { entry } = cell;
 ---
 
-<article class="cc" {...cell.edit}>
-  {cover && (
-    <div class="cc__cover" style={coverRatio ? `aspect-ratio: ${coverRatio};` : undefined}>
-      <ImageSlot image={cover} editRef={ref('cover')} sizes="(min-width: 1200px) 552px, (min-width: 760px) 50vw, 100vw" />
+<article class="cc" {...entry?.edit}>
+  {entry?.data.cover && (
+    <div class="cc__cover">
+      <ImageSlot image={entry.data.cover} editRef={fieldRef(entry.edit, 'cover')} sizes="(min-width: 800px) 760px, 100vw" />
     </div>
   )}
   <div class="cc__body">
-    <div class="cc__head">
-      {logo && <ImageSlot image={logo} kind="logo" editRef={ref('logo')} sizes="56px" />}
-      <p class="cc__meta">
-        <StatusBadge status={cell_status} />
-        {location && <span class="caps" {...ref('location')}>{location}</span>}
-      </p>
-    </div>
-    <Heading><a href={href} {...ref('title')}>{title}</a></Heading>
-    <p class="sum" {...ref('summary')}>{summary}</p>
+    {cell.logo && <CellLogo cell={cell} />}
+    <h2><a href={cell.href}>{cell.name}</a></h2>
+    {cell.description && <p class="sum">{cell.description}</p>}
     <div class="cc__foot">
       <span class="caps">View cell</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" /></svg>
     </div>

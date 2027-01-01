@@ -23,15 +23,13 @@ const place = (value as Placed<PageLayoutLatestUpdatesBlock>).__place;
 const latest = await getEmDashCollection('updates', { limit: 3, orderBy: { published_at: 'desc' } });
 if (latest.error) throw latest.error;
 const hints: (CacheHint | undefined)[] = [latest.cacheHint];
-// Each update's cell: one page of its `cell` reference field
+// Each update's cell, by the entry its `cell` reference field names
 // (https://docs.emdashcms.com/guides/querying-content/#paginate-a-reference-field).
 const updates: EntryItem[] = await Promise.all(
   latest.entries.map(async ({ data, edit }) => {
-    const refs = await getEmDashReferences<{ title: string; slug: string | null }>('updates', data.id, 'cell', { limit: 1 });
+    const refs = await getEmDashReferences('updates', data.id, 'cell', { limit: 1 });
     if (refs.error) throw refs.error;
     hints.push(refs.cacheHint);
-    const cellEntry = refs.entries[0];
-    const cell = cellEntry?.data;
     const [category] = data.terms?.category ?? [];
     return {
       href: `/updates/${data.slug ?? data.id}/`,
@@ -40,7 +38,7 @@ const updates: EntryItem[] = await Promise.all(
       excerpt: data.excerpt,
       cover: data.cover,
       edit,
-      cell: cell?.slug ? { title: cell.title, href: `/cells/${cell.slug}/`, edit: cellEntry.edit } : null,
+      cell: place.cells?.cells.find(({ entry }) => entry && entry.data.id === refs.entries[0]?.data.id),
       category: category ? { label: category.label, href: `/updates/?category=${encodeURIComponent(category.slug)}` } : null,
     };
   }),
