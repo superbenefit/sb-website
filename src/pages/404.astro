@@ -4,14 +4,14 @@
  * page, with status 404, for any URL that matches no route
  * (https://docs.astro.build/en/basics/astro-pages/#custom-404-error-page).
  * The copy is in code (docs/relaunch/architecture.md, Rendering per route).
- * Not cached, no canonical, no closing band.
+ * Not cached, no canonical.
  */
 import BaseLayout from '../layouts/BaseLayout.astro';
 import ErrorPage from '../components/ErrorPage.astro';
 import Button from '../components/Button.astro';
 ---
 
-<BaseLayout title="Page not found — SuperBenefit" description="There is no page at this address." canonical={null} closingBand={false} cache={false}>
+<BaseLayout title="Page not found — SuperBenefit" description="There is no page at this address." canonical={null} lastTone="charcoal" cache={false}>
   <ErrorPage code={404} title="Page not found" message="There is no page at this address. It may have moved or been removed.">
     <Button href="/" arrow>Go home</Button>
     <Button href="/updates/" variant="line">Browse updates</Button>

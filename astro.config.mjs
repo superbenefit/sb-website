@@ -25,7 +25,7 @@ import { access, d1, r2 } from '@emdash-cms/cloudflare';
 // the generated dist/server/wrangler.json, which `wrangler preview` also uses
 // for Previews. One rule per public route, tagged with the collections it
 // renders (architecture.md, Rendering per route), so EmDash's purge on
-// publish matches it. The layout adds the settings, menu and closing-band
+// publish matches it. The layout adds the settings and menu
 // hints. Those hints carry tags but no lifetime, so a BaseLayout page whose
 // route has no rule here is still served `Cloudflare-CDN-Cache-Control:
 // public` (no max-age): Cloudflare then caches it for its heuristic TTL, and a

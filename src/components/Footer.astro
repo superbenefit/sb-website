@@ -1,12 +1,10 @@
 ---
 /**
- * Site footer, the same on every SuperBenefit site: the brand, the
- * "footer-site" menu (the SuperBenefit sites), the "footer-elsewhere" menu
- * (social and contact links) as a row of icons, then the stripe and the
- * centred copyright line with the Built on Ethereum badge. No navigation
- * links. It matches the footer of the governance site
- * (superbenefit/governance-site, src/components/Footer.astro). Each menu's
- * label is its heading. Menus are read with getMenuWithCacheHint() at request
+ * Site footer, meant for every SuperBenefit site: one row with the brand, the
+ * "footer-site" menu (the SuperBenefit sites) after its label, and the
+ * "footer-elsewhere" menu (social and contact links) as icons, then the stripe
+ * and the centred copyright line with the Built on Ethereum badge. On narrow
+ * screens the row is stacked and centred. No navigation links. Menus are read with getMenuWithCacheHint() at request
  * time (https://docs.emdashcms.com/guides/menus/); their cache hints tag the
  * page `emdash:menu:footer-site` and `emdash:menu:footer-elsewhere`, which
  * EmDash purges when a menu is edited
@@ -73,14 +71,12 @@ function iconFor(url: string): FooterIcon | undefined {
 <!-- Owner decision, 2026-11-22: the stripe runs edge to edge, as on the header and the current site; the mockup keeps it in the column. -->
 <footer class="ft on-ink">
   <div class="wrap">
-    <div class="ft__grid">
-      <div>
-        <a class="ft__brand" href="/">
-          <Image src={icon} alt="" width={40} height={40} densities={[2, 3]} />SuperBenefit
-        </a>
-      </div>
+    <div class="ft__row">
+      <a class="ft__brand" href="/">
+        <Image src={icon} alt="" width={40} height={40} densities={[2, 3]} />SuperBenefit
+      </a>
       {site && site.items.length > 0 && (
-        <nav aria-label={site.label}>
+        <nav class="ft__sites" aria-label={site.label}>
           <h2 class="caps">{site.label}</h2>
           <ul>
             {site.items.map((item) => (
@@ -100,8 +96,7 @@ function iconFor(url: string): FooterIcon | undefined {
       )}
       {elsewhere && elsewhere.items.length > 0 && (
         <nav aria-label={elsewhere.label}>
-          <h2 class="caps">{elsewhere.label}</h2>
-          <ul class="ft__icons">
+          <ul>
             {elsewhere.items.map((item) => {
               const linkIcon = iconFor(item.url);
               return (
@@ -152,10 +147,12 @@ function iconFor(url: string): FooterIcon | undefined {
     color: var(--color-cream);
   }
 
-  .ft__grid {
-    display: grid;
-    gap: 2.5rem;
-    padding-block: var(--space-xl-half);
+  .ft__row {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 1.5rem;
+    padding-block: var(--space-lg);
   }
 
   .ft__brand {
@@ -174,16 +171,36 @@ function iconFor(url: string): FooterIcon | undefined {
     border-radius: 50%;
   }
 
+  .ft__sites {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: var(--space-sm) var(--space-lg);
+  }
+
   .ft h2 {
-    margin-bottom: var(--space-sm);
+    flex-basis: 100%;
     font-family: var(--font-sans);
+    text-align: center;
     color: rgb(var(--color-cream-rgb) / 0.75);
+  }
+
+  .ft ul {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: var(--space-sm) var(--space-lg);
+  }
+
+  .ft li {
+    display: flex;
   }
 
   .ft li a {
     display: inline-flex;
     align-items: center;
-    gap: 0.6em;
     min-height: 2.25rem;
     font-weight: 500;
     text-decoration: underline 2px transparent;
@@ -194,20 +211,17 @@ function iconFor(url: string): FooterIcon | undefined {
     text-decoration-color: var(--color-orange);
   }
 
-  /* The social and contact links: a row of icons with round hit areas. */
-  .ft__icons {
-    display: flex;
-    flex-wrap: wrap;
-    gap: var(--space-sm);
-    margin-inline-start: -0.625rem;
+  /* An icon is as wide as its drawing, so the row ends at the page's edge; the
+     area that takes a click is 44 px. */
+  .ft li .ft__icon {
+    position: relative;
+    min-height: 0;
   }
 
-  .ft li .ft__icon {
-    justify-content: center;
-    width: 2.75rem;
-    height: 2.75rem;
-    min-height: 0;
-    border-radius: 50%;
+  .ft__icon::after {
+    content: '';
+    position: absolute;
+    inset: -0.625rem;
   }
 
   .ft li .ft__icon:hover,
@@ -237,12 +251,11 @@ function iconFor(url: string): FooterIcon | undefined {
 
   .ft__base {
     display: flex;
-    flex-direction: column;
     flex-wrap: wrap;
     align-items: center;
     justify-content: center;
-    gap: 1.25rem;
-    padding-block: 2rem 1.25rem;
+    gap: var(--space-md);
+    padding-block: 1.25rem;
     font-size: var(--text-sm);
     text-align: center;
     color: rgb(var(--color-cream-rgb) / 0.8);
@@ -254,14 +267,17 @@ function iconFor(url: string): FooterIcon | undefined {
   }
 
   @media (min-width: 900px) {
-    .ft__grid {
-      grid-template-columns: repeat(3, auto);
+    .ft__row {
+      flex-direction: row;
       justify-content: space-between;
-      align-items: start;
     }
 
-    .ft__icons {
-      margin-inline-end: -0.625rem;
+    .ft__sites {
+      flex-wrap: nowrap;
+    }
+
+    .ft h2 {
+      flex-basis: auto;
     }
   }
 </style>

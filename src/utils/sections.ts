@@ -96,6 +96,15 @@ export const HERO_FIELDS = [
 ] as const;
 export type HeroField = (typeof HERO_FIELDS)[number];
 
+/** The band at the end of the page: the `pages` fields of the same names (seed/seed.json). */
+const CLOSING_FIELDS = ['closing_heading', 'closing_text', 'closing_button_label', 'closing_button_url'] as const;
+type ClosingField = (typeof CLOSING_FIELDS)[number];
+
+export type Closing = Pick<Page, ClosingField> & {
+  /** A field's visual editing ref (src/utils/edit.ts). */
+  ref: (field: ClosingField) => EditAttrs;
+};
+
 export type Hero = { [K in HeroField]?: string | null } & {
   heading: string;
   /** A field's visual editing ref (src/utils/edit.ts); with no field, the ref for the hero as a whole. */
@@ -109,6 +118,7 @@ export interface PageSections {
   /** False when the cells or updates couldn't be read: the page must not be stored. */
   cache: boolean;
   hero: Hero;
+  closing?: Closing;
   /** The sections after the hero. */
   sections: Placed[];
   /** Head title: the hero heading, else the page name, else the fallback. */
@@ -162,8 +172,7 @@ export function placeSections(
     before = tone;
     bands = false;
   }
-  // After the panels the page continues from their lower edge, which no
-  // closing band meets in the design; treat it as cream.
+  // After the panels the page continues from their lower edge, which is cream.
   return { sections, lastTone: before === null || before === 'doors' ? 'cream' : before, lastBands: bands };
 }
 
@@ -209,6 +218,7 @@ export async function getPageSections(slug: string, options: { fallback: string;
     cacheHints: [cacheHint, cells?.cacheHint].filter((hint): hint is CacheHint => hint !== undefined),
     cache: (cells?.complete ?? true) && (updates?.complete ?? true),
     hero,
+    closing: data?.closing_heading ? { ...Object.fromEntries(CLOSING_FIELDS.map((field) => [field, data[field]])), ref: (field) => fieldRef(edit, field) } : undefined,
     ...placed,
     title: hero.heading,
     description: hero.intro || '',

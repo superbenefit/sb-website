@@ -5,7 +5,7 @@
  * seed/seed.json. Written for staging; remove it once it has run there.
  *
  *  1. Section types, from the seed: adds Grouped text, and gives Accelerator
- *     (`cell_showcase`) its second version.
+ *     (`cell_showcase`) its second version. Adds the pages' Closing fields.
  *  2. Text: the home page's two service panels and accelerator section, the
  *     Services, accelerator and About pages, and the edits to Updates, Contact
  *     and the cell stories.
@@ -16,16 +16,20 @@
  *     whether a stored field is required, so the cover is deleted and added
  *     again; on staging it holds only placeholder pictures. Run this once the
  *     code that needs it is live there, after a backup (a D1 Time Travel
- *     bookmark), and add the covers after it.
+ *     bookmark), and add the covers after it. It also deletes the "Closing
+ *     band" widget area, which the pages' Closing fields replace.
+ *  6. With --covers: uploads the pictures in scripts/migrate/covers/, each
+ *     named for its cell, and makes them the cells' covers. Run it after
+ *     --remove-fields, or with it.
  *
  * Prints every change; changes nothing without --apply. Running it again does
  * only what is left. An unpublished draft of a page it changes is replaced.
  *
- *   node scripts/migrate/governance-cells.mjs [URL] [--apply] [--remove-fields]
+ *   node scripts/migrate/governance-cells.mjs [URL] [--apply] [--remove-fields] [--covers]
  *
  * It signs in as scripts/lib/emdash-api.mjs describes.
  */
-import { readFile } from 'node:fs/promises';
+import { readdir, readFile } from 'node:fs/promises';
 import { markdownToPortableText, portableTextToMarkdown } from 'emdash/client';
 import { connect } from '../lib/emdash-api.mjs';
 
@@ -35,6 +39,7 @@ const BASE = (args.find((arg) => !arg.startsWith('--')) ?? 'http://localhost:432
 const SEED = JSON.parse(await readFile(new URL('../../seed/seed.json', import.meta.url), 'utf8'));
 const REMOVED_FIELDS = ['summary', 'cell_status', 'logo', 'stakeholders', 'location', 'website', 'featured', 'order'];
 const GOVERNANCE = 'https://governance.superbenefit.org';
+const DISCORD = SEED.menus.find(({ name }) => name === 'footer-elsewhere').items.find(({ label }) => label === 'Discord').url;
 
 const call = await connect(BASE);
 const say = (line) => console.log(`${APPLY ? '' : '[plan] '}${line}`);
@@ -242,14 +247,14 @@ The [governance site](${GOVERNANCE}/) has our agreements, policies and proposals
 
 /** The contact page's text beside the form. */
 const CONTACT = {
-  heading: 'What happens next',
-  body: text(`
-We reply within a few days.
-
-If you write about a service, we then talk with you about what you need, who can help and what it costs.
-
-If your team wants to join, tell us what it does and needs. The [accelerator page](/cells/) has the steps.`),
+  heading: 'Ask on Discord',
+  body: text('Anyone can join our server and ask a question there.'),
+  link_label: 'Join the Discord',
+  link_url: DISCORD,
 };
+
+/** The band at the end of a page. */
+const closing = (closing_heading, closing_text, closing_button_label, closing_button_url) => ({ closing_heading, closing_text, closing_button_label, closing_button_url });
 
 /** A page or cell's changes: `seo` and `slug` replace, `data` takes the entry's data and returns the fields to change. */
 const PAGES = {
@@ -257,6 +262,7 @@ const PAGES = {
     seo: { description: 'SuperBenefit runs a peer to peer accelerator for self-directed teams, connects teams with training, and helps plan and build projects with a social purpose.' },
     data: ({ layout }) => ({
       second_button_label: 'See the teams',
+      ...closing('Join us on Discord', 'Anyone can join the server to ask a question or meet people from our teams.', 'Join the Discord', DISCORD),
       layout: layout.map((block) => {
         if (block._type === 'cell_showcase') return { _type: 'cell_showcase', _version: 2, _key: block._key, ...HOME_ACCELERATOR };
         if (block._type === 'latest_updates') return { ...block, empty_text: 'Articles and news will be listed here.' };
@@ -272,7 +278,8 @@ const PAGES = {
       heading: 'Peer to Peer Accelerator',
       intro: 'We help self-directed teams start, grow and support each other. Your team can use our nonprofit, bank account and technology, and controls its own money and decisions. We call these teams cells.',
       button_label: 'Talk to us about joining',
-      button_url: '/contact/',
+      button_url: '/contact/?topic=join',
+      ...closing('Ask about joining', 'Write to us about your team, or ask how the accelerator works.', 'Write to us', '/contact/?topic=join'),
       layout: ACCELERATOR_PAGE.map((block, i) => ({
         _version: 1,
         _key: (block._type === 'grouped_text' ? null : layout.find(({ _type }) => _type === block._type)?._key) ?? `accelerator${i}`,
@@ -284,6 +291,7 @@ const PAGES = {
     seo: { description: 'SuperBenefit is a worker self-directed nonprofit made up of teams called cells. Read who we are and what we do.' },
     data: () => ({
       intro: 'A worker self-directed nonprofit made up of teams called cells.',
+      ...closing('See what we are working on', 'The updates are articles and news from SuperBenefit and its cells.', 'Read the updates', '/updates/'),
       layout: ABOUT.map((block, i) => ({ _version: 1, _key: `about${i}`, ...block })),
     }),
   },
@@ -292,6 +300,8 @@ const PAGES = {
     data: () => ({
       eyebrow: 'For teams and organizations',
       intro: 'We connect teams with training, and help plan and build projects with a social purpose.',
+      button_url: '/contact/?topic=service',
+      ...closing('Ask about a service', 'Tell us what your team wants to learn, or what your project needs.', 'Write to us', '/contact/?topic=service'),
       layout: SERVICES_PAGE.map((block, i) => ({ _version: 1, _key: `services${i}`, ...block })),
     }),
   },
@@ -300,10 +310,11 @@ const PAGES = {
     data: () => ({ intro: 'Articles and news from SuperBenefit and its cells.' }),
   },
   contact: {
-    seo: { description: 'Write to SuperBenefit about a service or joining the Peer to Peer Accelerator. We reply within a few days.' },
+    seo: { description: 'Write to SuperBenefit about a service or joining the Peer to Peer Accelerator, or ask a question.' },
     data: ({ layout }) => ({
       eyebrow: null,
-      intro: 'Write about a service, joining as a cell or anything else.',
+      heading: 'Contact us',
+      intro: 'Send us a message and we will reply by email within a few days.',
       layout: layout.map((block) => (block._type === 'contact_form' ? { ...block, ...CONTACT } : block)),
     }),
   },
@@ -374,7 +385,11 @@ await moveSchema();
 for (const [slug, change] of Object.entries(PAGES)) await edit('pages', slug, change);
 for (const [slug, change] of Object.entries(CELLS)) await edit('cells', slug, change);
 await moveMenus();
-if (args.includes('--remove-fields')) await removeFields();
+if (args.includes('--remove-fields')) {
+  await removeFields();
+  await removeClosingArea();
+}
+if (args.includes('--covers')) await addCovers();
 console.log('\nDone.');
 
 async function moveSchema() {
@@ -402,7 +417,12 @@ async function moveSchema() {
   }
 
   const seedOf = (slug) => SEED.collections.find((collection) => collection.slug === slug);
-  const layout = (await schemaOf('pages')).fields.find((field) => field.slug === 'layout');
+  const pages = (await schemaOf('pages')).fields;
+  for (const { slug, label, type } of seedOf('pages').fields.filter((field) => !pages.some(({ slug }) => slug === field.slug))) {
+    say(`pages: add the field "${label}"`);
+    if (APPLY) await call('POST', '/_emdash/api/schema/collections/pages/fields', { slug, label, type });
+  }
+  const layout = pages.find((field) => field.slug === 'layout');
   const { allowedTypes } = seedOf('pages').fields.find((field) => field.slug === 'layout').validation;
   if (!same(layout.validation.allowedTypes, allowedTypes)) {
     say(`allow in the Sections field: ${allowedTypes.join(', ')}`);
@@ -450,6 +470,13 @@ async function moveMenus() {
   }
 }
 
+async function removeClosingArea() {
+  const path = '/_emdash/api/widget-areas';
+  if (!(await call('GET', path)).items.some(({ name }) => name === 'closing-band')) return;
+  say('delete the widget area "Closing band"');
+  if (APPLY) await call('DELETE', `${path}/closing-band`);
+}
+
 async function removeFields() {
   const path = '/_emdash/api/schema/collections/cells/fields';
   const { fields } = await schemaOf('cells');
@@ -465,6 +492,29 @@ async function removeFields() {
     await call('DELETE', `${path}/cover`);
     await call('POST', path, { slug, label, type });
     await call('POST', `${path}/reorder`, { fieldSlugs: order });
+  }
+}
+
+async function addCovers() {
+  const folder = new URL('covers/', import.meta.url);
+  const entries = (await call('GET', '/_emdash/api/content/cells?limit=100')).items;
+  for (const filename of await readdir(folder)) {
+    const [slug, extension] = filename.split('.');
+    const listed = entries.find((entry) => entry.slug === slug || CELLS[entry.slug]?.slug === slug);
+    if (!listed) {
+      console.log(`cells/${slug}: not in the database, cover skipped`);
+      continue;
+    }
+    const path = `/_emdash/api/content/cells/${listed.id}`;
+    const { item, _rev } = await call('GET', path);
+    if (item.data.cover?.filename === filename) continue;
+    say(`cells/${slug}: cover ${filename}`);
+    if (!APPLY) continue;
+    const form = new FormData();
+    form.append('file', new Blob([await readFile(new URL(filename, folder))], { type: `image/${extension === 'jpg' ? 'jpeg' : extension}` }), filename);
+    const { id, width, height, mimeType, storageKey } = (await call('POST', '/_emdash/api/media', form)).item;
+    await call('PUT', path, { data: { ...item.data, cover: { id, provider: 'local', filename, alt: '', width, height, mimeType, meta: { storageKey } } }, _rev });
+    if (item.status === 'published') await call('POST', `${path}/publish`, {});
   }
 }
 

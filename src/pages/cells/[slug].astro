@@ -77,7 +77,7 @@ const ref = (field: string) => fieldRef(entry?.edit, field);
   description={cell.description ?? ''}
   seo={entry ?? undefined}
   collection="cells"
-  bandFrom={latest.length > 0 ? 'green' : hasStory ? 'cream' : 'red'}
+  lastTone={latest.length > 0 ? 'green' : hasStory ? 'cream' : 'red'}
   cache={cache}
 >
   {/* schema.org Organization (https://schema.org/Organization), a member of

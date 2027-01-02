@@ -4,9 +4,7 @@
  * docs/relaunch/mockups/mockups.css (pages/not-found.html and
  * pages/server-error.html). A large status code (orange for 404, gold for
  * 500), the title as the page's one h1, a message and the actions slot
- * (buttons). The pages pass cache={false} and closingBand={false} to the
- * layout; the section's bottom padding leaves room for the footer fade, which
- * overlaps it.
+ * (buttons). The pages pass cache={false} to the layout.
  */
 interface Props {
   code: 404 | 500;
@@ -30,7 +28,7 @@ const { code, title, message } = Astro.props;
   .err {
     background: var(--color-charcoal);
     color: var(--color-cream);
-    padding-block: var(--space-xl) calc(var(--space-xl) + 80px);
+    padding-block: var(--space-xl) var(--space-xl);
     text-align: left;
   }
 
@@ -69,7 +67,7 @@ const { code, title, message } = Astro.props;
 
   @media (min-width: 900px) {
     .err {
-      padding-block: 5.5rem calc(120px + 5.5rem);
+      padding-block: 5.5rem 5.5rem;
     }
   }
 </style>

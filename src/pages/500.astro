@@ -5,7 +5,7 @@
  * (https://docs.astro.build/en/basics/astro-pages/#custom-500-error-page). The
  * `error` prop it receives is not shown to visitors. The copy is in code
  * (docs/relaunch/architecture.md, Rendering per route). Not cached, no
- * canonical, no closing band.
+ * canonical.
  *
  * "Try again" loads the requested URL again as a full page load
  * (`data-astro-reload`, https://docs.astro.build/en/guides/view-transitions/#preventing-client-side-navigation).
@@ -26,7 +26,7 @@ const cms = await Promise.all([getSiteSettings(), ...['header', 'footer-site', '
 const retryHref = `${Astro.url.pathname}${Astro.url.search}`;
 ---
 
-<BaseLayout title="Something went wrong — SuperBenefit" description="This page could not be loaded. Please try again in a moment." canonical={null} closingBand={false} cache={false} cms={cms}>
+<BaseLayout title="Something went wrong — SuperBenefit" description="This page could not be loaded. Please try again in a moment." canonical={null} lastTone="charcoal" cache={false} cms={cms}>
   <ErrorPage code={500} title="Something went wrong" message="This page could not be loaded. Please try again in a moment.">
     <Button href="/" arrow>Go home</Button>
     <Button href={retryHref} variant="line" data-astro-reload>Try again</Button>

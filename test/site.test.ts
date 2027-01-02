@@ -184,11 +184,17 @@ test('without the governance server, visitors see the published cells, and the p
   }
 });
 
+test('a link to the contact page can choose the topic', async () => {
+  const chosen = async (path: string) => [...(await (await get(path)).text()).matchAll(/<input type="radio"[^>]*value="(\w+)"[^>]* checked/g)].map(([, topic]) => topic);
+  assert.deepEqual(await chosen('/contact/?topic=join'), ['join']);
+  assert.deepEqual(await chosen('/contact/'), []);
+});
+
 let visitor = 0;
 /** Posts the contact form as a new visitor, or as the one given. */
 function send(fields: Record<string, string> = {}, ip = `192.0.2.${++visitor}`) {
   const form = new FormData();
-  const message = { name: 'Ana', email: 'ana@example.org', message: 'Hello there', 'cf-turnstile-response': HUMAN, ...fields };
+  const message = { topic: 'service', name: 'Ana', email: 'ana@example.org', message: 'Hello there', 'cf-turnstile-response': HUMAN, ...fields };
   for (const [name, value] of Object.entries(message)) form.set(name, value);
   return fetch(`${site.origin}/_actions/contact/`, { method: 'POST', body: form, headers: { Origin: site.origin, 'CF-Connecting-IP': ip } });
 }
@@ -213,7 +219,8 @@ test('the contact form sends the message, with its markup made harmless', async 
 test('the contact form refuses bots, forged headers and floods', async () => {
   assert.equal((await send({ 'cf-turnstile-response': 'bot' })).status, 400);
   assert.equal((await send({ 'cf-turnstile-response': '' })).status, 400);
-  assert.equal((await send({ subject: 'Hi\r\nBcc: everyone@example.org' })).status, 400);
+  assert.equal((await send({ name: 'Ana\r\nBcc: everyone@example.org' })).status, 400);
+  assert.equal((await send({ topic: 'Hi\r\nBcc: everyone@example.org' })).status, 400);
   const flood = [];
   for (let i = 0; i < 6; i++) flood.push((await send({}, '198.51.100.1')).status);
   assert.deepEqual(flood, [200, 200, 200, 200, 200, 429]);
