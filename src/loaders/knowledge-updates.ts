@@ -13,14 +13,20 @@
  * `KNOWLEDGE_URL` when that is set (.env.example).
  *
  * The list has each update's details; a single entry also has its text, which
- * Astro's render() turns into <Content />. Nothing here throws: a server that
+ * Astro's render() turns into <Content />, with its headings and what else the
+ * page needs to know of it (`TextFacts`). Nothing here throws: a server that
  * is down or answers with an error comes back as `{ error }`, and an unknown
  * update as `undefined`, which Astro turns into a LiveEntryNotFoundError.
  */
 import { KNOWLEDGE_URL } from 'astro:env/server';
+import type { MarkdownHeading } from 'astro';
 import type { LiveLoader } from 'astro/loaders';
 import { z } from 'astro/zod';
+import type { Root as Html } from 'hast';
+import { headingRank } from 'hast-util-heading-rank';
+import { toString } from 'hast-util-to-string';
 import type { Parent, Root } from 'mdast';
+import rehypeAutolinkHeadings from 'rehype-autolink-headings';
 import rehypeRaw from 'rehype-raw';
 import rehypeSlug from 'rehype-slug';
 import rehypeStringify from 'rehype-stringify';
@@ -28,7 +34,7 @@ import remarkGfm from 'remark-gfm';
 import remarkParse from 'remark-parse';
 import remarkRehype from 'remark-rehype';
 import { unified } from 'unified';
-import { visit } from 'unist-util-visit';
+import { SKIP, visit } from 'unist-util-visit';
 
 export const knowledgeUpdateSchema = z.object({
   title: z.string(),
@@ -167,25 +173,72 @@ function linkFiles({ path, addresses }: Files) {
   };
 }
 
+/** What the page shows about a text, as `remarkPluginFrontmatter` of Astro's render(). */
+export interface TextFacts {
+  minutesRead: number;
+}
+
+/** Where the steps below leave what they read. */
+interface TextFile {
+  data: Record<string, unknown>;
+}
+
+/** At 200 words a minute. */
+const readingTime = (text: string) => Math.ceil(text.split(/\s+/).length / 200);
+
+/** Takes the cover out of the text, since the page shows it above. A post on Substack has it in both places. */
+function takeCover({ cover }: { cover?: string }) {
+  return (tree: Html) => {
+    visit(tree, 'element', (node, index, parent) => {
+      if (!parent || index === undefined || node.tagName !== 'p' || node.children.length !== 1) return;
+      const [image] = node.children;
+      if (image.type === 'element' && image.tagName === 'img' && image.properties.src === cover) {
+        parent.children.splice(index, 1);
+        return [SKIP, index];
+      }
+    });
+  };
+}
+
+/** Reads the headings, in the form that Astro's render() gives them, and the time the text takes to read. */
+function readText() {
+  return (tree: Html, { data }: TextFile) => {
+    const headings: MarkdownHeading[] = [];
+    visit(tree, 'element', (node) => {
+      const depth = headingRank(node);
+      if (depth) headings.push({ depth, slug: String(node.properties.id), text: toString(node) });
+    });
+    Object.assign(data, { headings, minutesRead: readingTime(toString(tree)) });
+  };
+}
+
 /**
  * The text as HTML, with unified (https://unifiedjs.com), as the Knowledge
  * Garden does. These are the plugins inside Astro's own Markdown renderer
  * (`@astrojs/markdown-remark`), which can't be used here: it brings a code
  * highlighter for every language, and that adds half again to the Worker's size.
  */
-async function toHtml(article: Article): Promise<string> {
+async function renderText(article: Article, cover?: string) {
   const { data: files } = await read<{ data: KnowledgeFile[] }>('/api/v1/files');
   const addresses = new Map(files.map((file) => [file.path, addressOf(file)]));
-  const html = await unified()
+  const text = await unified()
     .use(remarkParse)
     .use(remarkGfm)
     .use(linkFiles, { path: article.path, addresses })
     .use(remarkRehype, { allowDangerousHtml: true })
     .use(rehypeRaw)
+    .use(takeCover, { cover })
     .use(rehypeSlug)
+    .use(readText)
+    .use(rehypeAutolinkHeadings, {
+      behavior: 'append',
+      properties: { className: ['heading-link'], ariaLabel: 'Link to this section' },
+      content: { type: 'text', value: '#' },
+    })
     .use(rehypeStringify)
     .process(article.content);
-  return String(html);
+  const { headings, ...frontmatter } = text.data;
+  return { html: String(text), metadata: { headings, frontmatter } };
 }
 
 const failure = (cause: unknown) => ({ error: new Error('The updates could not be read from the knowledge server.', { cause }) });
@@ -206,7 +259,8 @@ export function knowledgeUpdatesLoader(): LiveLoader<KnowledgeUpdate, { id: stri
         if (response.status === 404) return undefined;
         const { data: article } = await json<{ data: Article }>(response);
         if (!article.metadata.date) return undefined;
-        return { ...toEntry(article), rendered: { html: await toHtml(article) } };
+        const entry = toEntry(article);
+        return { ...entry, rendered: await renderText(article, entry.data.cover) };
       } catch (cause) {
         return failure(cause);
       }

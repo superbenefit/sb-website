@@ -1,12 +1,10 @@
 ---
 /**
- * An update: docs/relaunch/mockups/pages/update.html. Compact gold hero with
- * "Update", the date and the authors, then the article column: the summary as
- * the lead, the cover, the text, and the end block with its topics, its cell
- * and the link back to the index.
+ * An update, set as an article (src/components/Article.astro), then other
+ * updates on the same topics.
  *
  * The update comes from the knowledge server, and Astro's render() turns its
- * text into <Content /> (src/loaders/knowledge-updates.ts;
+ * text into <Content /> and its headings (src/loaders/knowledge-updates.ts;
  * https://docs.astro.build/en/guides/content-collections/#rendering-content).
  * Rendered on demand and cached under the `/updates/[...slug]` route rule
  * (docs/relaunch/architecture.md, Rendering per route, Caching). When the
@@ -14,18 +12,20 @@
  *
  * Missing content (issues.md, C7 notes): no authors, summary, cover, topics or
  * cell, no element for it. An update synced from another site links to the
- * original. The end block always keeps the link to all updates.
+ * original.
  */
-import { getImage, Image } from 'astro:assets';
+import { getImage } from 'astro:assets';
 import { getLiveEntry, render } from 'astro:content';
 import { LiveEntryNotFoundError } from 'astro/content/runtime';
 import { decodeSlug } from 'emdash';
 import BaseLayout from '../../layouts/BaseLayout.astro';
-import PageHero from '../../components/PageHero.astro';
+import Article from '../../components/Article.astro';
+import EntryList from '../../components/EntryList.astro';
 import WaveDivider from '../../components/WaveDivider.astro';
-import CellEntry from '../../components/CellEntry.astro';
+import type { TextFacts } from '../../loaders/knowledge-updates';
 import { getCells } from '../../utils/cells';
-import { authorNames, formatUpdateDate, topicHref } from '../../utils/updates';
+import { authorNames, getUpdates, neighbours, relatedUpdates, toEntryItem, topicHref } from '../../utils/updates';
+import type { Update } from '../../utils/updates';
 import '../../styles/parts/sec.css';
 import '../../styles/parts/more.css';
 
@@ -39,15 +39,26 @@ if (LiveEntryNotFoundError.is(error)) {
 }
 if (!entry) throw error;
 const { title, date, summary, authors, topics, cover, original, cell: cellSlug } = entry.data;
-const { Content } = await render(entry);
+const { Content, headings, remarkPluginFrontmatter } = await render(entry);
+const { minutesRead } = remarkPluginFrontmatter as TextFacts;
+const { updates, complete } = await getUpdates();
 
-const { cells, complete, cacheHint } = await getCells();
+const { cells, complete: completeCells, cacheHint } = await getCells();
 const cell = cells.find(({ slug }) => slug === cellSlug);
-if (Astro.cache?.enabled && complete) Astro.cache.set(cacheHint);
+const cache = complete && completeCells;
+if (Astro.cache?.enabled && cache) Astro.cache.set(cacheHint);
+
+const around = neighbours(updates, slug);
+const link = (update?: Update) => update && { label: update.title, href: `/updates/${update.slug}/` };
+
+const more = relatedUpdates(updates, entry.data)
+  .filter((update) => ![slug, around.previous?.slug, around.next?.slug].includes(update.slug))
+  .slice(0, 3)
+  .map((update) => toEntryItem(update, cells));
 
 const author = authorNames(authors);
-/** The cover in the size that social sites show. */
-const shareImage = cover && (await getImage({ src: cover, width: 1200, height: 630, fit: 'cover', format: 'jpeg' })).src;
+/** The whole cover, at most as wide as social sites show it. */
+const shareImage = cover && (await getImage({ src: cover, width: 1200, height: 1200, fit: 'scale-down', format: 'jpeg' })).src;
 ---
 
 <BaseLayout
@@ -57,102 +68,39 @@ const shareImage = cover && (await getImage({ src: cover, width: 1200, height: 6
   publishedAt={date}
   authorName={author ?? undefined}
   coverImage={shareImage}
-  bandFrom="cream"
-  cache={complete}
+  bandFrom={more.length > 0 ? 'green' : 'cream'}
+  cache={cache}
 >
-  <PageHero title={title} variant="gold" compact>
-    <p class="caps" slot="meta">
-      Update<span aria-hidden="true"> · </span><time datetime={date.toISOString()}>{formatUpdateDate(date)}</time>
-      {author && <><span aria-hidden="true"> · </span>By {author}</>}
-    </p>
-  </PageHero>
-  <WaveDivider bg="gold" fill="cream" />
-  <section class="sec">
-    <div class="wrap">
-      <article class="article">
-        {summary && <p class="article__lead">{summary}</p>}
-        {cover && (
-          <div class="article__cover">
-            <Image src={cover} alt="" width={760} height={428} fit="cover" widths={[400, 760, 1520]} sizes="(min-width: 800px) 760px, 100vw" priority />
+  <div class="wrap">
+    <Article
+      {title}
+      {date}
+      {summary}
+      {author}
+      {cover}
+      {headings}
+      {cell}
+      {original}
+      {minutesRead}
+      topics={topics.map((topic) => ({ label: topic, href: topicHref(topic) }))}
+      previous={link(around.previous)}
+      next={link(around.next)}
+    >
+      <div class="prose"><Content /></div>
+    </Article>
+  </div>
+  {more.length > 0 && (
+    <>
+      <WaveDivider bg="cream" fill="green" />
+      <section class="sec sec--sage">
+        <div class="wrap">
+          <div class="sec__head">
+            <h2 class="display">More updates</h2>
+            <a class="more" href="/updates/">All updates <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" /></svg></a>
           </div>
-        )}
-        <div class="prose"><Content /></div>
-        <div class="article__end">
-          {original && <p>First published on <a href={original}>{new URL(original).host}</a>.</p>}
-          {topics.length > 0 && (
-            <ul class="article__topics caps" aria-label="Topics">
-              {topics.map((topic) => (
-                <li><a href={topicHref(topic)}>{topic}</a></li>
-              ))}
-            </ul>
-          )}
-          {cell && (
-            <div>
-              <p class="caps">About the cell</p>
-              <CellEntry cell={cell} />
-            </div>
-          )}
-          <a class="more" href="/updates/"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6" /></svg> All updates</a>
+          <EntryList entries={more} />
         </div>
-      </article>
-    </div>
-  </section>
+      </section>
+    </>
+  )}
 </BaseLayout>
-
-<style>
-  /* Update article layout: the `article` rules in
-     docs/relaunch/mockups/mockups.css (only this page uses them). */
-  .article {
-    max-width: 47.5rem;
-    margin-inline: auto;
-  }
-
-  .article__lead {
-    font-size: clamp(1.25rem, 1.1rem + 0.7vw, 1.5rem);
-    line-height: 1.5;
-    margin-bottom: var(--space-lg);
-  }
-
-  .article__cover {
-    aspect-ratio: 16 / 9;
-    border: var(--rule);
-    border-radius: var(--radius-md);
-    overflow: hidden;
-    margin-bottom: var(--space-xl-half);
-  }
-
-  .article__cover img {
-    display: block;
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
-  }
-
-  .article__topics {
-    display: flex;
-    flex-wrap: wrap;
-    gap: var(--space-xs) var(--space-md);
-    list-style: none;
-    padding: 0;
-    margin: 0;
-  }
-  .article__end p a,
-  .article__topics a {
-    text-decoration: underline 2px var(--color-orange);
-    text-underline-offset: 0.3em;
-  }
-  .article__end {
-    display: grid;
-    gap: var(--space-lg);
-    margin-top: var(--space-xl);
-    padding-top: var(--space-lg);
-    border-top: var(--rule);
-  }
-
-  /* The same as the base a rule in global.css (mockups.css `a`: inherit).
-     Kept from before global.css's base matched mockups.css (findings.md, G3). */
-  .more,
-  .more:hover {
-    color: inherit;
-  }
-</style>

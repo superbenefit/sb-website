@@ -67,12 +67,15 @@ async function fill(call: Call) {
   hide('pages', 'deleted', deleted);
 
   // Updates are articles with a date, and the newest links to an older one, to a topic and to a file nobody published.
-  const article = (id: string, metadata: { title?: string; date?: string; group?: string; tags?: string[] }, content = 'Text') =>
+  const article = (id: string, metadata: { title?: string; date?: string; group?: string; tags?: string[]; banner?: string }, content = 'Text') =>
     ({ id, contentType: 'article', path: `data/stories/articles/${id}.md`, content, metadata: { title: id, ...metadata } });
   knowledge.documents = [
     article('first', { date: '2026-01-01', group: 'alpha' }),
     article('news', { date: '2026-02-01', group: 'alpha', tags: ['daos'] },
       'See [the first](data/stories/articles/first.md#start), [DAOs](data/concepts/daos.md) and [a secret](data/secret.md).'),
+    article('second', { date: '2026-01-15', banner: '![[attachments/cover.png]]' }, [
+      '![](attachments/cover.png)', '## One', '![](attachments/diagram.png)', '## Two', 'The end',
+    ].join('\n\n')),
     article('reference', { title: SECRET }),
     { id: 'daos', contentType: 'tag', path: 'data/concepts/daos.md', content: '', metadata: { title: 'DAOs' } },
   ];
@@ -107,7 +110,7 @@ test('the sitemap lists each published page at its own address, except the ones 
   assert.deepEqual(await locations('/sitemap.xml'), ['/sitemap-cells.xml', '/sitemap-pages.xml', '/sitemap-updates.xml']);
   assert.deepEqual(await locations('/sitemap-pages.xml'), ['/', '/about/', '/cells/', '/changed/', '/contact/', '/updates/']);
   assert.deepEqual(await locations('/sitemap-cells.xml'), ['/cells/alpha/', '/cells/beta/', '/cells/gamma/']);
-  assert.deepEqual(await locations('/sitemap-updates.xml'), ['/updates/first/', '/updates/news/']);
+  assert.deepEqual(await locations('/sitemap-updates.xml'), ['/updates/first/', '/updates/news/', '/updates/second/']);
   assert.match(await (await get('/quiet/')).text(), /<meta name="robots" content="noindex/);
 });
 
@@ -143,6 +146,16 @@ test('a stored page has a lifetime and is cleared when its content changes; a se
 test("an update's links lead to other updates and to the Knowledge Garden, and never to a file that isn't published", async () => {
   const html = await (await get('/updates/news/')).text();
   assert.match(html, /<a href="\/updates\/first\/#start">the first<\/a>, <a href="https:\/\/knowledge\.superbenefit\.org\/tag\/daos">DAOs<\/a> and a secret\./);
+});
+
+test("an update's cover is shown once, above its text, which keeps everything else", async () => {
+  const html = await (await get('/updates/second/')).text();
+  const [, text] = /<div class="prose"[^>]*>(.*?)<\/div>/s.exec(html)!;
+  const words = text.replace(/<a class="heading-link".*?<\/a>/g, '').replace(/<[^>]+>/g, ' ').trim().split(/\s+/).join(' ');
+  assert.equal(words, 'One Two The end');
+  assert.deepEqual([...text.matchAll(/<img[^>]*attachments\/(\w+)/g)].map(([, name]) => name), ['diagram']);
+  assert.match(html, /<img[^>]*attachments%2Fcover\.png[^>]*class="article__cover"/);
+  for (const name of ['one', 'two']) assert.ok(text.includes(`id="${name}"`) && html.includes(`<a href="#${name}"`), name);
 });
 
 test('without the knowledge server, pages leave the updates out and are not stored', async () => {
