@@ -1,0 +1,40 @@
+---
+/**
+ * Renders a page: its hero, then its sections in the order the editor set,
+ * with EmDash's <Blocks> (https://docs.emdashcms.com/guides/blocks/#render-the-composition).
+ * One component per block type in seed/seed.json; a new block type needs a
+ * component here before it is allowed on the `pages` Sections field.
+ */
+import { Blocks, defineBlockComponents } from 'emdash/ui';
+import type { PageSections, SectionBlock } from '../../utils/sections';
+import Hero from '../Hero.astro';
+import Accelerator from './Accelerator.astro';
+import CellList from './CellList.astro';
+import ContactForm from './ContactForm.astro';
+import GroupedText from './GroupedText.astro';
+import ItemList from './ItemList.astro';
+import LatestUpdates from './LatestUpdates.astro';
+import OfferPanel from './OfferPanel.astro';
+import Service from './Service.astro';
+import TextSection from './TextSection.astro';
+
+interface Props {
+  page: PageSections;
+}
+
+const { page } = Astro.props;
+const components = defineBlockComponents<SectionBlock>({
+  text_section: TextSection,
+  offer_panel: OfferPanel,
+  cell_showcase: Accelerator,
+  cell_list: CellList,
+  latest_updates: LatestUpdates,
+  grouped_text: GroupedText,
+  item_list: ItemList,
+  service: Service,
+  contact_form: ContactForm,
+});
+---
+
+<Hero hero={page.hero} />
+<Blocks value={page.sections} components={components} />

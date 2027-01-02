@@ -1,22 +1,124 @@
 {
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "sb-website",
-  "compatibility_date": "2025-12-01",
+  // EmDash Worker entry point (Astro handler, co-editing rooms, Cron):
+  // https://docs.emdashcms.com/deployment/cloudflare/#add-the-worker-entry-point
+  "main": "./src/worker.ts",
+  "compatibility_date": "2026-11-17",
   "compatibility_flags": ["nodejs_compat"],
-  "assets": {
-    "directory": "./dist",
-    "binding": "ASSETS"
+  // Only superbenefit.org serves the live site. Without these two, `wrangler
+  // deploy` also publishes it on workers.dev. Branch previews have their own
+  // domain, set in the dashboard.
+  "workers_dev": false,
+  "preview_urls": false,
+  // EmDash bindings, by name. On the first `wrangler deploy`, Wrangler
+  // creates the D1 database and R2 bucket if they do not exist yet. The
+  // adapter adds the SESSION KV and IMAGES bindings to the config it
+  // generates, and `wrangler deploy` provisions SESSION:
+  // https://docs.emdashcms.com/deployment/cloudflare/#configure-bindings
+  // With cacheCloudflare() in astro.config.mjs it also writes
+  // "cache": { "enabled": true } (Workers Cache), which `wrangler preview`
+  // sends for Previews too: docs/relaunch/architecture.md, Caching.
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "sb-website"
+    }
+  ],
+  "r2_buckets": [
+    {
+      "binding": "MEDIA",
+      "bucket_name": "sb-website-media"
+    }
+  ],
+  // Co-editing rooms. EmDash finds the Durable Object by this binding name.
+  "durable_objects": {
+    "bindings": [{ "name": "EMDASH_ROOMS", "class_name": "EmDashRoom" }]
   },
+  "exports": {
+    "EmDashRoom": { "type": "durable-object", "storage": "sqlite" }
+  },
+  // Scheduled publishing, plugin tasks, backups and maintenance. Cron
+  // Triggers do not run on Previews.
+  "triggers": { "crons": ["* * * * *"] },
+  // The governance server, which the site reads the cells from
+  // (src/loaders/governance-cells.ts), and the knowledge server, which it reads
+  // the updates from (src/loaders/knowledge-updates.ts). Service bindings,
+  // because a Worker can't fetch another Worker on the same zone:
+  // https://developers.cloudflare.com/workers/runtime-apis/bindings/service-bindings/
+  "services": [
+    { "binding": "GOVERNANCE", "service": "governance-server" },
+    { "binding": "KNOWLEDGE", "service": "knowledge-server" }
+  ],
   "send_email": [
     {
       "name": "EMAIL",
       "allowed_destination_addresses": ["contact@superbenefit.org"]
     }
   ],
+  // Contact action: at most 5 posts per client IP per 60 seconds, counted
+  // per Cloudflare location. namespace_id must be unique in the account:
+  // https://developers.cloudflare.com/workers/runtime-apis/bindings/rate-limit/
+  "ratelimits": [
+    {
+      "name": "CONTACT_RATE_LIMITER",
+      "namespace_id": "2501",
+      "simple": { "limit": 5, "period": 60 }
+    }
+  ],
   "vars": {
-    "PUBLIC_TURNSTILE_SITE_KEY": "0x4AAAAAADtinm8-q80lFVL-"
+    "PUBLIC_TURNSTILE_SITE_KEY": "0x4AAAAAADtinm8-q80lFVL-",
+    // The CMS's public origin (setup, passkeys, emails, sitemap). Set here,
+    // not as `siteUrl` in astro.config.mjs, which would be built into every
+    // preview: https://docs.emdashcms.com/deployment/cloudflare/#worker-previews
+    "EMDASH_SITE_URL": "https://superbenefit.org"
   },
   "observability": {
     "enabled": true
+  },
+  // Settings for Worker Previews (branch builds). Previews inherit no
+  // bindings or vars from the top level, so every binding the Worker reads
+  // is repeated here, pointed at the shared staging resources:
+  // https://developers.cloudflare.com/workers/previews/configuration/
+  // https://docs.emdashcms.com/deployment/cloudflare/#worker-previews
+  // No EMDASH_SITE_URL here: see docs/relaunch/architecture.md, "Site URL
+  // for the CMS".
+  "previews": {
+    "d1_databases": [
+      {
+        "binding": "DB",
+        "database_name": "sb-website-staging",
+        "database_id": "5237a837-fbba-4c56-9abd-cee85a5d7ee2"
+      }
+    ],
+    "r2_buckets": [
+      {
+        "binding": "MEDIA",
+        "bucket_name": "sb-website-media-staging"
+      }
+    ],
+    // Astro sessions (EmDash sign-in). `wrangler preview` rejects the
+    // adapter's SESSION binding without a namespace ID.
+    "kv_namespaces": [{ "binding": "SESSION", "id": "b6146e12bb6f472ab6960d3735cf109a" }],
+    // The same servers as production: the site only reads their public data,
+    // so a preview can't change anything there.
+    "services": [
+      { "binding": "GOVERNANCE", "service": "governance-server" },
+      { "binding": "KNOWLEDGE", "service": "knowledge-server" }
+    ],
+    "send_email": [
+      {
+        "name": "EMAIL",
+        "allowed_destination_addresses": ["contact@superbenefit.org"]
+      }
+    ],
+    // Own namespace, so preview traffic does not count against production.
+    "ratelimits": [
+      {
+        "name": "CONTACT_RATE_LIMITER",
+        "namespace_id": "2502",
+        "simple": { "limit": 5, "period": 60 }
+      }
+    ]
   }
 }

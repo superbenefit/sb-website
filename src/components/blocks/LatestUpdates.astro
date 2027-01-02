@@ -1,0 +1,46 @@
+---
+/**
+ * Latest updates: the three newest updates, each with its cell. With no
+ * updates the section still shows, holding the editor's "no updates" text.
+ */
+import { sanitizeHref } from 'emdash';
+import type { BlockComponentProps } from 'emdash/ui';
+import type { PageLayoutLatestUpdatesBlock } from '../../../emdash-env';
+import type { Placed } from '../../utils/sections';
+import { blockRefs } from '../../utils/edit';
+import { toEntryItem } from '../../utils/updates';
+import EntryList from '../EntryList.astro';
+import SectionDivider from './SectionDivider.astro';
+import '../../styles/parts/sec.css';
+import '../../styles/parts/more.css';
+import '../../styles/parts/empty.css';
+
+type Props = BlockComponentProps<PageLayoutLatestUpdatesBlock>;
+const { value } = Astro.props;
+const place = (value as Placed<PageLayoutLatestUpdatesBlock>).__place;
+
+const updates = (place.updates ?? []).slice(0, 3).map((update) => toEntryItem(update, place.cells?.cells));
+const link = value.link_label && value.link_url ? { label: value.link_label, href: sanitizeHref(value.link_url) } : null;
+const ref = blockRefs(place.edit, 'layout', value._key);
+const arrow = 'M5 12h14M13 6l6 6-6 6';
+---
+
+<SectionDivider from={place.before} to={place.tone} bands={place.bands} />
+<section class="sec" {...ref()}>
+  <div class="wrap">
+    {(value.heading || link) && (
+      <div class="sec__head">
+        {value.heading && <h2 class="display" {...ref('heading')}>{value.heading}</h2>}
+        {link && <a class="more" href={link.href}><span {...ref('link_label')}>{link.label}</span> <svg viewBox="0 0 24 24" aria-hidden="true"><path d={arrow} /></svg></a>}
+      </div>
+    )}
+    {updates.length > 0 ? (
+      <EntryList entries={updates} />
+    ) : (value.empty_heading || value.empty_text) && (
+      <div class="empty">
+        {value.empty_heading && <h3 {...ref('empty_heading')}>{value.empty_heading}</h3>}
+        {value.empty_text && <p {...ref('empty_text')}>{value.empty_text}</p>}
+      </div>
+    )}
+  </div>
+</section>

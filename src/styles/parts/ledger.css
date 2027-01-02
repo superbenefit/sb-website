@@ -1,0 +1,29 @@
+/* "We provide / You provide" list: .ledger.
+   From docs/relaunch/mockups/mockups.css. Spacing separates the rows; the home page's panels draw lines between them (home.css). Shared part:
+   import it from the page or component that uses these classes. */
+
+.ledger  {
+    display: grid;
+    gap: 1.25rem;
+}
+.ledger > div  {
+    display: grid;
+    grid-template-columns: 8.5rem minmax(0px, 1fr);
+    gap: var(--space-md);
+}
+.ledger dt  {
+    padding-top: 0.2em;
+}
+.ledger dd  {
+    font-weight: 500;
+    line-height: 1.45;
+}
+.ledger dd li + li  {
+    margin-top: 0.15em;
+}
+@media (max-width: 480px)  {
+  .ledger > div  {
+      grid-template-columns: 1fr;
+      gap: 0.15rem;
+  }
+}

@@ -1,0 +1,168 @@
+---
+/**
+ * Cell page, /cells/{slug}/: the compact red hero (logo, name, description,
+ * and buttons to its website and members), the cover and story in a column as
+ * wide as an update's, then the cell's latest updates
+ * (docs/relaunch/architecture.md, Cells).
+ *
+ * The name, description, logo and website come from the governance server,
+ * which decides whether the cell exists; the cover and story from the
+ * EmDash entry with the same slug, which a cell may not have yet
+ * (src/utils/cells.ts). An unknown slug renders the 404 page. When the server
+ * can't be reached, the entry stands in and the page isn't cached; with no
+ * entry either, there is nothing to show and the visitor gets the error page.
+ *
+ * The entry is read with getEmDashEntry(), so its draft preview link shows
+ * the draft (https://docs.emdashcms.com/guides/preview/), also before the
+ * cell has a file. Its cache hint goes to Astro.cache.set(); the route rule is
+ * `/cells/[slug]` in astro.config.mjs.
+ *
+ * Its updates are the newest three that name it, from the knowledge server
+ * (src/utils/updates.ts). When that server can't be reached, the page leaves
+ * them out and isn't cached.
+ *
+ * Whatever a cell lacks is left out, with the section or column it fills.
+ */
+import { getLiveEntry } from 'astro:content';
+import { LiveEntryNotFoundError } from 'astro/content/runtime';
+import { decodeSlug, getEditMeta, getEmDashEntry, sanitizeHref } from 'emdash';
+import { fieldRef } from '../../utils/edit';
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import Button from '../../components/Button.astro';
+import JsonLd from '../../components/JsonLd.astro';
+import PageHero from '../../components/PageHero.astro';
+import WaveDivider from '../../components/WaveDivider.astro';
+import CellLogo from '../../components/CellLogo.astro';
+import ImageSlot from '../../components/ImageSlot.astro';
+import EntryList from '../../components/EntryList.astro';
+import RichText from '../../components/rich-text/RichText.astro';
+import { toCell } from '../../utils/cells';
+import { getUpdates, toEntryItem } from '../../utils/updates';
+import '../../styles/parts/sec.css';
+import '../../styles/parts/more.css';
+
+/** How many updates the section shows: one row of the mockup's grid. */
+const UPDATES_SHOWN = 3;
+const slug = decodeSlug(Astro.params.slug);
+if (!slug) return Astro.rewrite('/404');
+const [governance, { entry, cacheHint, error, isPreview }, updates] = await Promise.all([
+  getLiveEntry('governanceCells', slug),
+  getEmDashEntry('cells', slug),
+  getUpdates(),
+]);
+if (error) throw error;
+const unlisted = LiveEntryNotFoundError.is(governance.error);
+const unreachable = Boolean(governance.error) && !unlisted;
+if (unreachable) {
+  console.error('[cells]', governance.error);
+  if (!entry) throw governance.error;
+}
+if (unlisted && !(entry && isPreview)) return Astro.rewrite('/404');
+const cell = entry ? toCell(governance.entry?.data ?? null, entry) : toCell(governance.entry!.data, null);
+const cache = !unreachable && updates.complete;
+if (Astro.cache?.enabled && cache) Astro.cache.set(cacheHint);
+
+const latest = updates.updates
+  .filter((update) => update.cell === slug)
+  .slice(0, UPDATES_SHOWN)
+  .map((update) => toEntryItem(update));
+
+const { cover, body } = entry?.data ?? {};
+const hasStory = Boolean(cover || body?.length || getEditMeta(body));
+const ref = (field: string) => fieldRef(entry?.edit, field);
+---
+
+<BaseLayout
+  title={cell.name}
+  description={cell.description ?? ''}
+  seo={entry ?? undefined}
+  collection="cells"
+  lastTone={latest.length > 0 ? 'green' : hasStory ? 'cream' : 'red'}
+  cache={cache}
+>
+  {/* schema.org Organization (https://schema.org/Organization), a member of
+      SuperBenefit (memberOf). */}
+  <JsonLd
+    build={(site) => ({
+      '@type': 'Organization',
+      name: cell.name,
+      description: cell.description,
+      url: `${site.url}${cell.href}`,
+      logo: cell.logo,
+      sameAs: cell.website,
+      memberOf: { '@type': 'Organization', name: site.name, url: site.url },
+    })}
+  />
+  <PageHero title={cell.name} intro={cell.description} variant="red" compact refs={{ section: entry?.edit }}>
+    <Fragment slot="meta">{cell.logo && <CellLogo cell={cell} priority />}</Fragment>
+    <Fragment slot="actions">
+      {cell.website && <Button href={sanitizeHref(cell.website)} arrow>Visit the website</Button>}
+      {cell.members && <Button href={cell.members} variant="line">See the members</Button>}
+    </Fragment>
+  </PageHero>
+  {hasStory && (
+    <>
+      <WaveDivider bg="red" fill="cream" />
+      <section class="sec">
+        <div class="wrap">
+          <div class="story">
+            {cover && (
+              <div class="story__cover">
+                <ImageSlot image={cover} sizes="(min-width: 800px) 760px, 100vw" priority editRef={ref('cover')} />
+              </div>
+            )}
+            <RichText value={body} editRef={ref('body')} />
+          </div>
+        </div>
+      </section>
+    </>
+  )}
+  {latest.length > 0 && (
+    <>
+      <WaveDivider bg={hasStory ? 'cream' : 'red'} fill="green" />
+      <section class="sec sec--sage">
+        <div class="wrap">
+          <div class="sec__head">
+            <h2 class="display">Updates from this cell</h2>
+            <a class="more" href={`/updates/?cell=${cell.slug}`}>All updates <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" /></svg></a>
+          </div>
+          <EntryList entries={latest} />
+        </div>
+      </section>
+    </>
+  )}
+</BaseLayout>
+
+<style>
+  /* The mockups' links take the text colour (mockups.css `a`), as the base a
+     rule in global.css now does. Kept from before global.css's base matched mockups.css (findings.md, G3). */
+  .more,
+  .more:hover {
+    color: inherit;
+  }
+
+  /* The same column and cover as an update (pages/updates/[...slug].astro). */
+  .story {
+    max-width: 47.5rem;
+    margin-inline: auto;
+  }
+
+  .story__cover {
+    aspect-ratio: 16 / 9;
+    border: var(--rule);
+    border-radius: var(--radius-md);
+    overflow: hidden;
+    margin-bottom: var(--space-xl-half);
+  }
+
+  .story__cover :global(.slot) {
+    background: var(--color-cream-light);
+  }
+
+  /* `contain: size` keeps a real cover's own height out of the frame's size,
+     so the frame's aspect-ratio alone sets its height
+     (https://developer.mozilla.org/en-US/docs/Web/CSS/contain). */
+  .story__cover :global(.has-image) {
+    contain: size;
+  }
+</style>

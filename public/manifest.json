@@ -1,7 +1,7 @@
 {
   "name": "SuperBenefit",
   "short_name": "SuperBenefit",
-  "description": "A node in the regenerative ecosystem, harnessing web3 and AI to shift power and to grow new systems of coordination.",
+  "description": "SuperBenefit runs a peer to peer accelerator for teams joining as cells, and works with communities and organizations on their own data and infrastructure.",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",
@@ -10,17 +10,21 @@
   "background_color": "#edddc8",
   "icons": [
     {
-      "src": "/favicon.svg",
-      "sizes": "any",
-      "type": "image/svg+xml",
+      "src": "/icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
       "purpose": "any"
     },
     {
-      "src": "/images/superbenefit-logo.webp",
-      "sizes": "192x192",
-      "type": "image/webp",
+      "src": "/icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
       "purpose": "any"
     }
   ],
-  "categories": ["nonprofit", "education", "social"]
+  "categories": [
+    "nonprofit",
+    "education",
+    "social"
+  ]
 }

@@ -1,0 +1,74 @@
+---
+/**
+ * The band at the end of a page: a heading, one sentence and one button, for
+ * what a reader of that page would do next, with the wave from the section
+ * above. The text is the page's own "Closing" fields (seed/seed.json); a page
+ * without a closing heading has no band.
+ */
+import { sanitizeHref } from 'emdash';
+import type { Closing } from '../utils/sections';
+import Button from './Button.astro';
+import WaveDivider from './WaveDivider.astro';
+
+interface Props {
+  /** Background of the section above the band, for the wave. */
+  from: 'black' | 'charcoal' | 'cream' | 'paper' | 'green' | 'orange' | 'gold' | 'red';
+  closing: Closing;
+}
+
+const { from, closing } = Astro.props;
+const { closing_heading: heading, closing_text: text, closing_button_label: label, closing_button_url: url, ref } = closing;
+---
+
+<WaveDivider bg={from} fill="charcoal" />
+<section class="close on-ink">
+  <div class="wrap close__row">
+    <div>
+      <h2 class="display" {...ref('closing_heading')}>{heading}</h2>
+      {text && <p {...ref('closing_text')}>{text}</p>}
+    </div>
+    {label && url && (
+      <Button
+        href={sanitizeHref(url)}
+        arrow
+        rel={/^https?:/.test(url) ? 'noopener noreferrer' : undefined}
+        labelRef={ref('closing_button_label')}
+      >
+        {label}
+      </Button>
+    )}
+  </div>
+</section>
+
+<style>
+  .close {
+    background: var(--color-charcoal);
+    color: var(--color-cream);
+    padding-block: var(--space-xl-half) var(--space-lg);
+  }
+
+  .close__row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-lg) var(--space-xl);
+  }
+
+  .close h2 {
+    font-size: clamp(1.75rem, 1.4rem + 1.5vw, 2.5rem);
+  }
+
+  .close p {
+    font-size: var(--text-lg);
+    line-height: 1.5;
+    max-width: 60ch;
+    margin-top: var(--space-sm);
+  }
+
+  @media (min-width: 900px) {
+    .close {
+      padding-block: 3.5rem 2.5rem;
+    }
+  }
+</style>

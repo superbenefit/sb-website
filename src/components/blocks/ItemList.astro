@@ -1,0 +1,43 @@
+---
+/**
+ * List of items: a heading with an optional note beside it, then named items,
+ * each with a short line and a longer one (the accelerator's supports).
+ */
+import type { BlockComponentProps } from 'emdash/ui';
+import type { PageLayoutItemListBlock } from '../../../emdash-env';
+import type { Placed } from '../../utils/sections';
+import { blockRefs } from '../../utils/edit';
+import SectionDivider from './SectionDivider.astro';
+import '../../styles/parts/sec.css';
+import '../../styles/parts/blocks.css';
+
+type Props = BlockComponentProps<PageLayoutItemListBlock>;
+const { value } = Astro.props;
+const place = (value as Placed<PageLayoutItemListBlock>).__place;
+// Indexes are kept: a ref names the item by its place in the stored list.
+const items = (value.items ?? []).map((item, index) => ({ item, index })).filter(({ item }) => item.title);
+const ref = blockRefs(place.edit, 'layout', value._key);
+---
+
+<SectionDivider from={place.before} to={place.tone} bands={place.bands} />
+<section class="sec" {...ref()}>
+  <div class="wrap">
+    {(value.heading || value.note) && (
+      <div class="sec__head">
+        {value.heading && <h2 class="display" {...ref('heading')}>{value.heading}</h2>}
+        {value.note && <p class="caps sec__note" {...ref('note')}>{value.note}</p>}
+      </div>
+    )}
+    <div class="blocks">
+      {items.map(({ item, index }) => (
+        <article class="block">
+          <h3 {...ref('items', index, 'title')}>{item.title}</h3>
+          <div class="block__main">
+            {item.summary && <p class="block__sum" {...ref('items', index, 'summary')}>{item.summary}</p>}
+            {item.detail && <div class="prose prose--inherit"><p {...ref('items', index, 'detail')}>{item.detail}</p></div>}
+          </div>
+        </article>
+      ))}
+    </div>
+  </div>
+</section>

@@ -1,0 +1,72 @@
+---
+/**
+ * A list of updates: the `entries` and `entry` rules in
+ * src/styles/parts/entries.css, copied from docs/relaunch/mockups/mockups.css
+ * (pages/home.html, updates.html, project.html). Each entry shows its date,
+ * title (linked), excerpt, linked cell and cover. Optional parts that are
+ * missing (excerpt, cell, cover) are left out, as the mockup's
+ * entries without a cover or cell show.
+ */
+import { Image } from 'astro:assets';
+import type { Cell } from '../utils/cells';
+import { formatUpdateDate } from '../utils/updates';
+import '../styles/parts/entries.css';
+
+export interface EntryItem {
+  href: string;
+  title: string;
+  date: Date;
+  excerpt?: string;
+  /** The address of its cover. */
+  cover?: string;
+  cell?: Pick<Cell, 'name' | 'href'>;
+}
+
+interface Props {
+  entries: EntryItem[];
+}
+
+const { entries } = Astro.props;
+---
+
+<div class="entries">
+  {entries.map((entry) => (
+    <article class="entry">
+      <p class="caps"><time datetime={entry.date.toISOString()}>{formatUpdateDate(entry.date)}</time></p>
+      <h3><a href={entry.href}>{entry.title}</a></h3>
+      {entry.excerpt && <p>{entry.excerpt}</p>}
+      {entry.cell && (
+        <p class="entry__proj caps">Cell: <a href={entry.cell.href}>{entry.cell.name}</a></p>
+      )}
+      {entry.cover && (
+        <div class="entry__cover">
+          <Image src={entry.cover} alt="" width={736} height={736} fit="contain" widths={[368, 736, 1104]} sizes="(min-width: 1024px) 368px, (min-width: 700px) 50vw, 100vw" />
+        </div>
+      )}
+    </article>
+  ))}
+</div>
+
+<style>
+  /* The same as the base a rule in global.css (mockups.css `a`: inherit, no
+     hover colour). Kept from before global.css's base matched mockups.css (findings.md, G3). */
+  .entry a,
+  .entry a:hover {
+    color: inherit;
+  }
+
+  .entry__cover img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    /* A taller cover, such as a photo of people, keeps its upper part. */
+    object-position: 50% 20%;
+  }
+
+  /* The site's base h1 to h4 rule adds text-wrap: balance; the mockups'
+     entry title has none. */
+  h3 {
+    text-wrap: wrap;
+  }
+</style>

@@ -1,0 +1,312 @@
+---
+/**
+ * An update as an article, in the order that blog templates use (Ghost's Source
+ * and Casper, Astro's blog): a link back to the updates, the title, the
+ * summary, a byline, the cover, the text beside its contents, then its topics,
+ * its cell and the updates before and after it. The text goes in the slot, as
+ * rich text inside `.prose`. Whatever the update lacks is left out.
+ *
+ * The header, the cover and the text beside its contents (Contents.astro) have
+ * the same edges, those of the page. A text with fewer than two headings has no
+ * contents, so it and the header are one column in the middle of the page.
+ */
+import { Image } from 'astro:assets';
+import type { MarkdownHeading } from 'astro';
+import type { Cell } from '../utils/cells';
+import { formatUpdateDate } from '../utils/updates';
+import CellEntry from './CellEntry.astro';
+import Contents from './Contents.astro';
+import ShareButton from './ShareButton.astro';
+
+interface Link {
+  label: string;
+  href: string;
+}
+
+interface Props {
+  title: string;
+  date: Date;
+  minutesRead: number;
+  summary?: string;
+  /** The authors' names as one text: "Ada and Ben". */
+  author?: string | null;
+  /** The address of its cover. */
+  cover?: string;
+  headings?: MarkdownHeading[];
+  topics?: Link[];
+  cell?: Cell;
+  /** Where it was first published, when that is another site. */
+  original?: string;
+  previous?: Link;
+  next?: Link;
+}
+
+const { title, date, minutesRead, summary, author, cover, topics = [], cell, original, previous, next } = Astro.props;
+const headings = (Astro.props.headings ?? []).filter(({ depth }) => depth === 2 || depth === 3);
+const hasContents = headings.length > 1;
+---
+
+<article class:list={['article', { 'article--contents': hasContents }]}>
+  <header class="article__head">
+    <a class="article__back" href="/updates/">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6" /></svg> Updates
+    </a>
+    <h1 class="display">{title}</h1>
+    {summary && <p class="article__summary">{summary}</p>}
+    <div class="article__byline">
+      <div>
+        {author && <p class="article__author">{author}</p>}
+        <p><time datetime={date.toISOString()}>{formatUpdateDate(date)}</time> · {minutesRead} min read</p>
+      </div>
+      <ShareButton />
+    </div>
+  </header>
+  {cover && (
+    // `width` and `height` only limit the size here: the image keeps its shape, and the styles below set the frame.
+    <Image
+      class="article__cover"
+      src={cover}
+      alt=""
+      width={2400}
+      height={2400}
+      fit="scale-down"
+      widths={[480, 800, 1200, 1600, 2400]}
+      sizes="(min-width: 1200px) 1136px, (min-width: 481px) calc(100vw - 4rem), calc(100vw - 2.5rem)"
+      priority
+    />
+  )}
+  <div class="article__body">
+    {hasContents && <Contents headings={headings} />}
+    <div class="article__text">
+      <slot />
+      <footer class="article__end">
+        {original && <p>First published on <a href={original}>{new URL(original).host}</a>.</p>}
+        {topics.length > 0 && (
+          <p class="article__topics">
+            Topics {topics.map((topic) => <a href={topic.href}>{topic.label}</a>)}
+          </p>
+        )}
+        {cell && <CellEntry cell={cell} />}
+        {(previous || next) && (
+          <nav class="article__turn" aria-label="Previous and next updates">
+            {previous && <a href={previous.href} rel="prev"><span class="caps">Previous</span> {previous.label}</a>}
+            {next && <a class="article__next" href={next.href} rel="next"><span class="caps">Next</span> {next.label}</a>}
+          </nav>
+        )}
+      </footer>
+    </div>
+  </div>
+</article>
+
+<style>
+  .article {
+    --article-column: 45rem;
+    /* The height of the contents bar, which covers the top of the text. */
+    --contents-bar: 4rem;
+    padding-block: var(--space-md) var(--space-xl);
+  }
+
+  .article:not(.article--contents) :is(.article__head, .article__body) {
+    max-width: var(--article-column);
+    margin-inline: auto;
+  }
+
+  .article__back {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    min-height: 2.75rem;
+    font-size: var(--text-sm);
+    font-weight: 600;
+  }
+
+  .article__back svg {
+    width: 1.25em;
+    height: 1.25em;
+    fill: none;
+    stroke: currentcolor;
+    stroke-width: 2.25;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+
+  .article__back:hover,
+  .article__end p a:hover,
+  .article__turn a:hover {
+    text-decoration: underline 2px var(--color-orange);
+    text-underline-offset: 0.3em;
+  }
+
+  .article h1 {
+    max-width: 62rem;
+    margin-top: var(--space-md);
+    font-size: clamp(2.25rem, 1.5rem + 3.2vw, 4rem);
+    line-height: 1.08;
+  }
+
+  .article__summary {
+    max-width: var(--article-column);
+    margin-top: 1.25rem;
+    font-size: clamp(1.1875rem, 1.05rem + 0.6vw, 1.5rem);
+    line-height: 1.45;
+    text-wrap: pretty;
+  }
+
+  .article__byline {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-md);
+    margin-top: 1.5rem;
+    font-size: var(--text-sm);
+  }
+
+  .article__author {
+    font-weight: 600;
+  }
+
+  /* The covers are made twice as wide as tall. One of another shape, such as a
+     photo of people, fills the same frame and keeps its upper part. */
+  .article__cover {
+    width: 100%;
+    height: auto;
+    aspect-ratio: 2 / 1;
+    margin-top: var(--space-lg);
+    border-radius: var(--radius-md);
+    object-fit: cover;
+    object-position: 50% 15%;
+  }
+
+  .article__body {
+    margin-top: var(--space-md);
+  }
+
+  .article__text {
+    min-width: 0;
+    margin-top: var(--space-lg);
+  }
+
+  .article__text > :global(.prose) {
+    font-size: clamp(1.0625rem, 1rem + 0.3vw, 1.25rem);
+    line-height: 1.7;
+  }
+
+  .article__text :global(.prose > :first-child) {
+    margin-top: 0;
+  }
+
+  .article__text :global(:is(h2, h3, h4)[id]) {
+    scroll-margin-top: calc(var(--contents-bar) + var(--space-md));
+  }
+
+  .article__text :global(.prose h2) {
+    margin-top: 1.75em;
+    font-size: clamp(1.625rem, 1.4rem + 0.95vw, 2.25rem);
+  }
+
+  .article__text :global(.prose h3) {
+    margin-top: 1.9em;
+    font-size: clamp(1.3125rem, 1.2rem + 0.5vw, 1.625rem);
+  }
+
+  .article__text :global(.prose h4) {
+    margin-top: 2em;
+    font-family: var(--font-sans);
+    font-size: 1em;
+    line-height: 1.4;
+    letter-spacing: 0;
+  }
+
+  .article__text :global(.prose :is(h2, h3, h4) + *) {
+    margin-top: 0.75em;
+  }
+
+  .article__text :global(.heading-link) {
+    margin-left: 0.35em;
+    opacity: 0;
+    text-decoration: none;
+  }
+
+  .article__text :global(:is(h2, h3, h4):hover .heading-link),
+  .article__text :global(.heading-link:focus-visible) {
+    opacity: 1;
+  }
+
+  .article__end {
+    display: grid;
+    gap: var(--space-lg);
+    margin-top: var(--space-xl-half);
+  }
+
+  .article__end p a {
+    text-decoration: underline 2px var(--color-orange);
+    text-underline-offset: 0.3em;
+  }
+
+  .article__topics {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-sm) var(--space-md);
+    font-weight: 600;
+  }
+
+  .article__topics a {
+    font-weight: 400;
+  }
+
+  .article__turn {
+    display: grid;
+    gap: var(--space-md);
+  }
+
+  .article__turn a {
+    display: block;
+    padding: 1.1rem 1.25rem;
+    border: var(--rule);
+    border-radius: var(--radius-md);
+    font-weight: 600;
+    line-height: 1.35;
+  }
+
+  .article__turn .caps {
+    display: block;
+    margin-bottom: 0.35rem;
+  }
+
+  @media (min-width: 640px) {
+    .article__turn {
+      grid-template-columns: 1fr 1fr;
+    }
+
+    .article__next {
+      grid-column: 2;
+      text-align: right;
+    }
+  }
+
+  @media (min-width: 1024px) {
+    .article {
+      --contents-bar: 0rem;
+      padding-block: var(--space-lg) 5rem;
+    }
+
+    .article__cover,
+    .article__body {
+      margin-top: var(--space-xl-half);
+    }
+
+    .article__text {
+      margin-top: 0;
+    }
+
+    .article--contents .article__body {
+      display: grid;
+      grid-template-columns: minmax(0, var(--article-column)) minmax(14rem, 1fr);
+      column-gap: 5rem;
+    }
+
+    .article--contents .article__text {
+      grid-area: 1 / 1;
+    }
+  }
+</style>

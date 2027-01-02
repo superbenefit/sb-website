@@ -2,14 +2,15 @@
   "extends": "astro/tsconfigs/strict",
   "compilerOptions": {
     "strictNullChecks": true,
-    "baseUrl": ".",
+    // Worker runtime and binding types from `wrangler types`:
+    // https://developers.cloudflare.com/workers/languages/typescript/
+    "types": ["./worker-configuration.d.ts"],
     "paths": {
-      "@components/*": ["src/components/*"],
-      "@layouts/*": ["src/layouts/*"],
-      "@styles/*": ["src/styles/*"],
-      "@loaders/*": ["src/loaders/*"]
+      "@components/*": ["./src/components/*"],
+      "@layouts/*": ["./src/layouts/*"],
+      "@styles/*": ["./src/styles/*"]
     }
   },
-  "include": [".astro/types.d.ts", "src/**/*.ts", "src/**/*.astro"],
+  "include": [".astro/types.d.ts", "emdash-env.d.ts", "src/**/*.ts", "src/**/*.astro"],
   "exclude": ["node_modules", "dist"]
 }

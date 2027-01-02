@@ -1,0 +1,873 @@
+{
+  "version": "1",
+  "meta": {
+    "name": "SuperBenefit",
+    "description": "Content model for superbenefit.org: site settings, page section block types, two collections (pages, cells), reusable sections, the closing band and three menus (docs/relaunch/architecture.md, Content model)."
+  },
+  "settings": {
+    "title": "SuperBenefit",
+    "social": {
+      "twitter": "@SuperBenefitDAO",
+      "github": "superbenefit"
+    },
+    "seo": {
+      "disallowAiTraining": true
+    }
+  },
+  "blockTypes": [
+    {
+      "slug": "text_section",
+      "label": "Text section",
+      "description": "A label and heading beside a column of text.",
+      "icon": "text-columns",
+      "category": "Page sections",
+      "currentVersion": 1,
+      "versions": [
+        {
+          "version": 1,
+          "fields": [
+            {
+              "slug": "section_label",
+              "label": "Small label above the heading",
+              "type": "string"
+            },
+            {
+              "slug": "heading",
+              "label": "Heading",
+              "type": "string"
+            },
+            {
+              "slug": "body",
+              "label": "Text",
+              "type": "portableText"
+            },
+            {
+              "slug": "link_label",
+              "label": "Link text",
+              "type": "string"
+            },
+            {
+              "slug": "link_url",
+              "label": "Link link",
+              "type": "string"
+            },
+            {
+              "slug": "background",
+              "label": "Background",
+              "type": "select",
+              "defaultValue": "Cream",
+              "validation": {
+                "options": [
+                  "Cream",
+                  "Charcoal"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "slug": "offer_panel",
+      "label": "Offer panel",
+      "description": "A coloured panel for one offer: who it is for, what we provide and what they provide. Panels placed one after another sit side by side.",
+      "icon": "columns",
+      "category": "Page sections",
+      "currentVersion": 1,
+      "versions": [
+        {
+          "version": 1,
+          "fields": [
+            {
+              "slug": "eyebrow",
+              "label": "Who it is for",
+              "type": "string"
+            },
+            {
+              "slug": "heading",
+              "label": "Heading",
+              "type": "string",
+              "required": true
+            },
+            {
+              "slug": "text",
+              "label": "Introduction",
+              "type": "text"
+            },
+            {
+              "slug": "items",
+              "label": "We provide",
+              "type": "repeater",
+              "validation": {
+                "subFields": [
+                  {
+                    "slug": "item",
+                    "label": "Item",
+                    "type": "string",
+                    "required": true
+                  }
+                ]
+              }
+            },
+            {
+              "slug": "cost",
+              "label": "You provide",
+              "type": "string"
+            },
+            {
+              "slug": "button_label",
+              "label": "Button text",
+              "type": "string"
+            },
+            {
+              "slug": "button_url",
+              "label": "Button link",
+              "type": "string"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "slug": "cell_showcase",
+      "label": "Accelerator",
+      "description": "The Peer to Peer Accelerator on the home page: what a team receives and contributes, then the name of each cell, read from the governance server.",
+      "icon": "star",
+      "category": "Page sections",
+      "currentVersion": 2,
+      "versions": [
+        {
+          "version": 1,
+          "fields": [
+            {
+              "slug": "heading",
+              "label": "Heading",
+              "type": "string"
+            },
+            {
+              "slug": "intro",
+              "label": "Introduction",
+              "type": "text"
+            },
+            {
+              "slug": "points",
+              "label": "How cells work",
+              "type": "repeater",
+              "validation": {
+                "subFields": [
+                  {
+                    "slug": "title",
+                    "label": "Name",
+                    "type": "string",
+                    "required": true
+                  },
+                  {
+                    "slug": "text",
+                    "label": "Short description",
+                    "type": "text"
+                  }
+                ]
+              }
+            },
+            {
+              "slug": "link_label",
+              "label": "Link text",
+              "type": "string"
+            },
+            {
+              "slug": "link_url",
+              "label": "Link link",
+              "type": "string"
+            }
+          ]
+        },
+        {
+          "version": 2,
+          "fields": [
+            {
+              "slug": "heading",
+              "label": "Heading",
+              "type": "string"
+            },
+            {
+              "slug": "intro",
+              "label": "Introduction",
+              "type": "text"
+            },
+            {
+              "slug": "button_label",
+              "label": "Button text",
+              "type": "string"
+            },
+            {
+              "slug": "button_url",
+              "label": "Button link",
+              "type": "string"
+            },
+            {
+              "slug": "receives_heading",
+              "label": "Heading of the first list",
+              "type": "string"
+            },
+            {
+              "slug": "receives",
+              "label": "First list",
+              "type": "repeater",
+              "validation": {
+                "subFields": [
+                  {
+                    "slug": "item",
+                    "label": "Item",
+                    "type": "string",
+                    "required": true
+                  }
+                ]
+              }
+            },
+            {
+              "slug": "contributes_heading",
+              "label": "Heading of the second list",
+              "type": "string"
+            },
+            {
+              "slug": "contributes",
+              "label": "Second list",
+              "type": "repeater",
+              "validation": {
+                "subFields": [
+                  {
+                    "slug": "item",
+                    "label": "Item",
+                    "type": "string",
+                    "required": true
+                  }
+                ]
+              }
+            },
+            {
+              "slug": "names_heading",
+              "label": "Heading above the names of the cells",
+              "type": "string"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "slug": "cell_list",
+      "label": "All cells",
+      "description": "Every cell, by name, with its logo, description and cover. The cells come from the governance server.",
+      "icon": "users-three",
+      "category": "Page sections",
+      "currentVersion": 1,
+      "versions": [
+        {
+          "version": 1,
+          "fields": [
+            {
+              "slug": "heading",
+              "label": "Heading",
+              "type": "string"
+            },
+            {
+              "slug": "note",
+              "label": "Note beside the heading",
+              "type": "string"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "slug": "latest_updates",
+      "label": "Latest updates",
+      "description": "The three newest updates.",
+      "icon": "newspaper",
+      "category": "Page sections",
+      "currentVersion": 1,
+      "versions": [
+        {
+          "version": 1,
+          "fields": [
+            {
+              "slug": "heading",
+              "label": "Heading",
+              "type": "string"
+            },
+            {
+              "slug": "link_label",
+              "label": "Link text",
+              "type": "string"
+            },
+            {
+              "slug": "link_url",
+              "label": "Link link",
+              "type": "string"
+            },
+            {
+              "slug": "empty_heading",
+              "label": "Heading when there are no updates",
+              "type": "string"
+            },
+            {
+              "slug": "empty_text",
+              "label": "Text when there are no updates",
+              "type": "text"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "slug": "grouped_text",
+      "label": "Grouped text",
+      "description": "A heading, then text in groups. Each heading inside the text starts a new group. Groups sit in columns, or are numbered as steps.",
+      "icon": "columns",
+      "category": "Page sections",
+      "currentVersion": 1,
+      "versions": [
+        {
+          "version": 1,
+          "fields": [
+            {
+              "slug": "heading",
+              "label": "Heading",
+              "type": "string"
+            },
+            {
+              "slug": "body",
+              "label": "Text in groups",
+              "type": "portableText"
+            },
+            {
+              "slug": "numbered",
+              "label": "Number the groups as steps",
+              "type": "boolean"
+            },
+            {
+              "slug": "note",
+              "label": "Text under the groups",
+              "type": "portableText"
+            },
+            {
+              "slug": "background",
+              "label": "Background",
+              "type": "select",
+              "defaultValue": "Cream",
+              "validation": {
+                "options": [
+                  "Cream",
+                  "Charcoal"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "slug": "item_list",
+      "label": "List of items",
+      "description": "A heading and a list of named items, each with a short line and a longer one.",
+      "icon": "list-bullets",
+      "category": "Page sections",
+      "currentVersion": 1,
+      "versions": [
+        {
+          "version": 1,
+          "fields": [
+            {
+              "slug": "heading",
+              "label": "Heading",
+              "type": "string"
+            },
+            {
+              "slug": "note",
+              "label": "Note beside the heading",
+              "type": "string"
+            },
+            {
+              "slug": "items",
+              "label": "Items",
+              "type": "repeater",
+              "validation": {
+                "subFields": [
+                  {
+                    "slug": "title",
+                    "label": "Name",
+                    "type": "string",
+                    "required": true
+                  },
+                  {
+                    "slug": "summary",
+                    "label": "Short line",
+                    "type": "text"
+                  },
+                  {
+                    "slug": "detail",
+                    "label": "More detail",
+                    "type": "text"
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "slug": "service",
+      "label": "Service",
+      "description": "One service: who it is for, what they get, its terms and the details. Services placed one after another share one section, under the first one's \"Heading above the services\".",
+      "icon": "handshake",
+      "category": "Page sections",
+      "currentVersion": 1,
+      "versions": [
+        {
+          "version": 1,
+          "fields": [
+            {
+              "slug": "list_heading",
+              "label": "Heading above the services",
+              "type": "string"
+            },
+            {
+              "slug": "title",
+              "label": "Name",
+              "type": "string",
+              "required": true
+            },
+            {
+              "slug": "audience",
+              "label": "Who it is for",
+              "type": "text"
+            },
+            {
+              "slug": "deliverables",
+              "label": "We provide",
+              "type": "repeater",
+              "validation": {
+                "subFields": [
+                  {
+                    "slug": "item",
+                    "label": "Item",
+                    "type": "string",
+                    "required": true
+                  }
+                ]
+              }
+            },
+            {
+              "slug": "service_terms",
+              "label": "Terms",
+              "type": "string"
+            },
+            {
+              "slug": "body",
+              "label": "Details",
+              "type": "portableText"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "slug": "contact_form",
+      "label": "Contact form",
+      "description": "The contact form, with a heading and text beside it.",
+      "icon": "envelope-simple",
+      "category": "Page sections",
+      "currentVersion": 1,
+      "versions": [
+        {
+          "version": 1,
+          "fields": [
+            {
+              "slug": "heading",
+              "label": "Heading",
+              "type": "string"
+            },
+            {
+              "slug": "body",
+              "label": "Text",
+              "type": "portableText"
+            },
+            {
+              "slug": "link_label",
+              "label": "Link text",
+              "type": "string"
+            },
+            {
+              "slug": "link_url",
+              "label": "Link link",
+              "type": "string"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "collections": [
+    {
+      "slug": "pages",
+      "label": "Pages",
+      "labelSingular": "Page",
+      "supports": [
+        "drafts",
+        "revisions",
+        "preview",
+        "seo"
+      ],
+      "urlPattern": "/{slug}",
+      "fields": [
+        {
+          "slug": "title",
+          "label": "Page name",
+          "type": "string",
+          "required": true
+        },
+        {
+          "slug": "eyebrow",
+          "label": "Small line above the heading",
+          "type": "string"
+        },
+        {
+          "slug": "heading",
+          "label": "Heading",
+          "type": "string"
+        },
+        {
+          "slug": "intro",
+          "label": "Introduction",
+          "type": "text"
+        },
+        {
+          "slug": "button_label",
+          "label": "Button text",
+          "type": "string"
+        },
+        {
+          "slug": "button_url",
+          "label": "Button link",
+          "type": "string"
+        },
+        {
+          "slug": "second_button_label",
+          "label": "Second button text",
+          "type": "string"
+        },
+        {
+          "slug": "second_button_url",
+          "label": "Second button link",
+          "type": "string"
+        },
+        {
+          "slug": "hero_colour",
+          "label": "Hero colour",
+          "type": "select",
+          "defaultValue": "Black",
+          "validation": {
+            "options": [
+              "Black",
+              "Charcoal",
+              "Green",
+              "Orange",
+              "Red",
+              "Gold"
+            ]
+          }
+        },
+        {
+          "slug": "hero_logo",
+          "label": "Show the SuperBenefit logo beside the heading",
+          "type": "boolean"
+        },
+        {
+          "slug": "layout",
+          "label": "Sections",
+          "type": "blocks",
+          "validation": {
+            "allowedTypes": [
+              "text_section",
+              "offer_panel",
+              "cell_showcase",
+              "cell_list",
+              "latest_updates",
+              "grouped_text",
+              "item_list",
+              "service",
+              "contact_form"
+            ],
+            "maxItems": 12
+          }
+        },
+        {
+          "slug": "closing_heading",
+          "label": "Closing heading",
+          "type": "string"
+        },
+        {
+          "slug": "closing_text",
+          "label": "Closing text",
+          "type": "text"
+        },
+        {
+          "slug": "closing_button_label",
+          "label": "Closing button label",
+          "type": "string"
+        },
+        {
+          "slug": "closing_button_url",
+          "label": "Closing button link",
+          "type": "string"
+        }
+      ],
+      "description": "Every page of the site but a cell or an update, at /{slug}/ (the entry \"home\" is /, the entry \"updates\" heads /updates/). A page opens with its hero (heading, introduction, buttons, in the hero colour), then its sections in order. The closing fields are the band at the end, left out when they are empty.",
+      "icon": "files",
+      "sortOrder": 1,
+      "titleField": "title"
+    },
+    {
+      "slug": "cells",
+      "label": "Cells",
+      "labelSingular": "Cell",
+      "supports": [
+        "drafts",
+        "revisions",
+        "preview",
+        "seo"
+      ],
+      "urlPattern": "/cells/{slug}",
+      "fields": [
+        {
+          "slug": "title",
+          "label": "Name",
+          "type": "string",
+          "required": true
+        },
+        {
+          "slug": "cover",
+          "label": "Cover",
+          "type": "image"
+        },
+        {
+          "slug": "body",
+          "label": "About the cell",
+          "type": "portableText"
+        }
+      ],
+      "description": "The cover and story of each cell, at /cells/{slug}/. Which cells there are, and each one's name, description, logo and website, come from the governance server: an entry belongs to the cell with the same slug.",
+      "icon": "rocket-launch",
+      "sortOrder": 2,
+      "titleField": "title"
+    }
+  ],
+  "menus": [
+    {
+      "name": "header",
+      "label": "Header",
+      "items": [
+        {
+          "type": "custom",
+          "label": "Accelerator",
+          "url": "/cells/"
+        },
+        {
+          "type": "custom",
+          "label": "Services",
+          "url": "/services/"
+        },
+        {
+          "type": "custom",
+          "label": "Updates",
+          "url": "/updates/"
+        },
+        {
+          "type": "custom",
+          "label": "About",
+          "url": "/about/"
+        },
+        {
+          "type": "custom",
+          "label": "Contact",
+          "url": "/contact/"
+        }
+      ]
+    },
+    {
+      "name": "footer-site",
+      "label": "SuperBenefit sites",
+      "items": [
+        {
+          "type": "custom",
+          "label": "Home",
+          "url": "/"
+        },
+        {
+          "type": "custom",
+          "label": "Knowledge",
+          "url": "https://knowledge.superbenefit.org"
+        },
+        {
+          "type": "custom",
+          "label": "Governance",
+          "url": "https://governance.superbenefit.org"
+        }
+      ]
+    },
+    {
+      "name": "footer-elsewhere",
+      "label": "Connect",
+      "items": [
+        {
+          "type": "custom",
+          "label": "Discord",
+          "url": "https://discord.gg/DMezXT7UAt"
+        },
+        {
+          "type": "custom",
+          "label": "X",
+          "url": "https://x.com/SuperBenefitDAO"
+        },
+        {
+          "type": "custom",
+          "label": "GitHub",
+          "url": "https://github.com/superbenefit"
+        },
+        {
+          "type": "custom",
+          "label": "Contact",
+          "url": "/contact/"
+        }
+      ]
+    }
+  ],
+  "widgetAreas": [],
+  "sections": [
+    {
+      "slug": "contact-prompt",
+      "title": "Get in touch",
+      "description": "One line inviting the reader to write to us, with a link to the contact page.",
+      "keywords": [
+        "contact",
+        "call to action",
+        "cta"
+      ],
+      "source": "theme",
+      "content": [
+        {
+          "_type": "block",
+          "_key": "s2",
+          "style": "normal",
+          "markDefs": [
+            {
+              "_type": "link",
+              "_key": "s1",
+              "href": "/contact/"
+            }
+          ],
+          "children": [
+            {
+              "_type": "span",
+              "_key": "s3",
+              "text": "Tell us what you are working on. ",
+              "marks": []
+            },
+            {
+              "_type": "span",
+              "_key": "s4",
+              "text": "Get in touch",
+              "marks": [
+                "s1"
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "slug": "discord-prompt",
+      "title": "Join the Discord",
+      "description": "One line pointing to the SuperBenefit Discord.",
+      "keywords": [
+        "discord",
+        "community",
+        "call to action",
+        "cta"
+      ],
+      "source": "theme",
+      "content": [
+        {
+          "_type": "block",
+          "_key": "s6",
+          "style": "normal",
+          "markDefs": [
+            {
+              "_type": "link",
+              "_key": "s5",
+              "href": "https://discord.gg/DMezXT7UAt"
+            }
+          ],
+          "children": [
+            {
+              "_type": "span",
+              "_key": "s7",
+              "text": "Questions are welcome in the SuperBenefit Discord. ",
+              "marks": []
+            },
+            {
+              "_type": "span",
+              "_key": "s8",
+              "text": "Join the Discord",
+              "marks": [
+                "s5"
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "slug": "accelerator-prompt",
+      "title": "Join as a cell",
+      "description": "One line pointing teams to the Peer to Peer Accelerator.",
+      "keywords": [
+        "accelerator",
+        "cell",
+        "call to action",
+        "cta"
+      ],
+      "source": "theme",
+      "content": [
+        {
+          "_type": "block",
+          "_key": "s10",
+          "style": "normal",
+          "markDefs": [
+            {
+              "_type": "link",
+              "_key": "s9",
+              "href": "/cells/"
+            }
+          ],
+          "children": [
+            {
+              "_type": "span",
+              "_key": "s11",
+              "text": "A team whose work aligns with SuperBenefit’s purpose can join as a cell through the Peer to Peer Accelerator. ",
+              "marks": []
+            },
+            {
+              "_type": "span",
+              "_key": "s12",
+              "text": "See the accelerator",
+              "marks": [
+                "s9"
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

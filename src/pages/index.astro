@@ -1,29 +1,29 @@
 ---
-export const prerender = true;
-
+/**
+ * Home page, built to docs/relaunch/mockups/pages/home.html.
+ *
+ * Content: the `pages` entry `home`. Everything on the page is one of its
+ * sections (the Sections field, seed/seed.json `blockTypes`): the hero, the
+ * about text, the two offer panels, the accelerator and the latest updates. An editor fills, reorders, adds and removes them in the admin.
+ * Each section component sets its own cache hint, so a publish in a collection
+ * it reads purges the page
+ * (https://docs.emdashcms.com/deployment/route-caching/); the route rule for
+ * `/` in astro.config.mjs carries the same collection tags.
+ */
 import BaseLayout from '../layouts/BaseLayout.astro';
-import Hero from '../components/Hero.astro';
-import SectionDivider from '../components/SectionDivider.astro';
-import MissionStatement from '../components/MissionStatement.astro';
-import InternalServices from '../components/InternalServices.astro';
-import ExternalServices from '../components/ExternalServices.astro';
-import CallToAction from '../components/CallToAction.astro';
+import PageSections from '../components/blocks/PageSections.astro';
+import { getPageSections } from '../utils/sections';
+import '../styles/home.css';
+
+const page = await getPageSections('home', { fallback: 'Home', home: true });
+if (Astro.cache?.enabled) for (const hint of page.cacheHints) Astro.cache.set(hint);
+
+// Head title (owner, 2026-11-24): "SuperBenefit — Make Better Faster", the
+// site name then the byline. An SEO panel title on the home entry replaces
+// the byline (BaseLayout, getSeoMeta()).
+const pageTitle = 'Make Better Faster';
 ---
 
-<BaseLayout
-  title="Make Better Faster"
-  description="SuperBenefit — a node in the regenerative ecosystem, harnessing web3 and AI to grow new systems of coordination. Open source, peer-to-peer, built to be forked."
->
-  <Hero />
-  <SectionDivider from="black" to="cream" />
-  <MissionStatement />
-
-  <SectionDivider from="cream" to="charcoal" />
-  <InternalServices />
-
-  <SectionDivider from="charcoal" to="green" />
-  <ExternalServices />
-
-  <SectionDivider from="green" to="charcoal" />
-  <CallToAction />
+<BaseLayout title={pageTitle} description={page.description} seo={page.entry ?? undefined} collection="pages" siteFirst lastTone={page.lastTone} closing={page.closing} cache={page.cache}>
+  <PageSections page={page} />
 </BaseLayout>

@@ -1,0 +1,45 @@
+---
+/**
+ * Every page that is a `pages` entry, at /{slug}/ (issue #104): About, Cells,
+ * Services, Contact and any page an editor adds. EmDash's page layouts guide
+ * renders a pages collection with one route and lets a `select` field choose
+ * the look (https://docs.emdashcms.com/guides/page-layouts/); here that field
+ * is the hero colour (src/utils/sections.ts). Built to the page mockups in
+ * docs/relaunch/mockups/pages/ (about, accelerator, services, contact).
+ *
+ * The page is its hero, then its sections (the Sections field, seed/seed.json
+ * `blockTypes`) in the editor's order, then its closing band when it has one.
+ * A page with a contact form section loads Turnstile early.
+ *
+ * Other routes come first (https://docs.astro.build/en/guides/routing/#route-priority-order):
+ * `/` (the entry `home`, which /home redirects to), /updates/ (the entry
+ * `updates` heads it) and the configured redirects in astro.config.mjs. A slug
+ * with no published entry renders the 404 page; a draft opens with its preview
+ * link (https://docs.emdashcms.com/guides/preview/).
+ */
+import { decodeSlug } from 'emdash';
+import BaseLayout from '../layouts/BaseLayout.astro';
+import PageSections from '../components/blocks/PageSections.astro';
+import { getPageSections } from '../utils/sections';
+
+const slug = decodeSlug(Astro.params.slug);
+const page = slug ? await getPageSections(slug, { fallback: slug }) : null;
+if (!page?.entry) {
+  return Astro.rewrite('/404');
+}
+if (Astro.cache?.enabled) for (const hint of page.cacheHints) Astro.cache.set(hint);
+const hasContactForm = page.sections.some((section) => section._type === 'contact_form');
+---
+
+<BaseLayout
+  title={page.title}
+  description={page.description || page.title}
+  seo={page.entry}
+  collection="pages"
+  lastTone={page.lastTone}
+  closing={page.closing}
+  cache={page.cache}
+  preconnect={hasContactForm ? ['https://challenges.cloudflare.com'] : undefined}
+>
+  <PageSections page={page} />
+</BaseLayout>

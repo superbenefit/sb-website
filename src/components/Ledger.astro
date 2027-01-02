@@ -1,0 +1,62 @@
+---
+/**
+ * The "We provide / You provide" list of the home page's panels and the
+ * services: the `ledger` rules in src/styles/parts/ledger.css, from
+ * docs/relaunch/mockups/mockups.css. Each row is a caps label and either a
+ * list of short items or one line of text. A row with neither is left out, and
+ * so is the whole list when no row has content. A text row's visual editing ref
+ * sits on its <dd>, so a click anywhere in the value, not only on the words,
+ * reaches the field.
+ */
+import type { EditAttrs } from '../utils/edit';
+import '../styles/parts/ledger.css';
+
+/** A list item, with its visual editing ref (src/utils/edit.ts) when it comes from a field. */
+type Item = string | { text: string | null | undefined; ref?: EditAttrs };
+
+interface Row {
+  label: string;
+  items?: Item[];
+  text?: string | null;
+  /** Visual editing ref for `text`. */
+  ref?: EditAttrs;
+}
+
+interface Props {
+  rows: Row[];
+}
+
+const rows = Astro.props.rows
+  .map((row) => ({
+    ...row,
+    items: (row.items ?? [])
+      .map((item) => (typeof item === 'string' ? { text: item } : item))
+      .map((item) => ({ text: item.text?.trim() ?? '', ref: item.ref ?? {} }))
+      .filter((item) => item.text),
+    text: row.text?.trim() ?? '',
+  }))
+  .filter((row) => row.items.length > 0 || row.text);
+---
+
+{rows.length > 0 && (
+  <dl class="ledger">
+    {rows.map((row) => (
+      <div>
+        <dt class="caps">{row.label}</dt>
+        {row.items.length > 0 ? (
+          <dd><ul>{row.items.map((item) => <li {...item.ref}>{item.text}</li>)}</ul></dd>
+        ) : (
+          <dd {...row.ref}>{row.text}</dd>
+        )}
+      </div>
+    ))}
+  </dl>
+)}
+
+<style>
+  /* The same as the base ul rule in global.css (mockups.css's list reset).
+     Kept from before global.css had it (findings.md, G1). */
+  ul {
+    list-style: none;
+  }
+</style>

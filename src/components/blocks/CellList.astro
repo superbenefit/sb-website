@@ -1,0 +1,44 @@
+---
+/**
+ * All cells: one list, by name (CellEntry.astro). The cells come from the
+ * governance server (src/utils/cells.ts). With none, a dashed `empty` box says
+ * so.
+ */
+import type { BlockComponentProps } from 'emdash/ui';
+import type { PageLayoutCellListBlock } from '../../../emdash-env';
+import type { Placed } from '../../utils/sections';
+import { blockRefs } from '../../utils/edit';
+import CellEntry from '../CellEntry.astro';
+import SectionDivider from './SectionDivider.astro';
+import '../../styles/parts/sec.css';
+import '../../styles/parts/empty.css';
+
+type Props = BlockComponentProps<PageLayoutCellListBlock>;
+const { value } = Astro.props;
+const place = (value as Placed<PageLayoutCellListBlock>).__place;
+const cells = place.cells?.cells ?? [];
+const ref = blockRefs(place.edit, 'layout', value._key);
+---
+
+<SectionDivider from={place.before} to={place.tone} bands={place.bands} />
+<section class="sec" {...ref()}>
+  <div class="wrap">
+    {(value.heading || value.note) && (
+      <div class="sec__head">
+        {value.heading && <h2 class="display" {...ref('heading')}>{value.heading}</h2>}
+        {value.note && <p class="caps sec__note" {...ref('note')}>{value.note}</p>}
+      </div>
+    )}
+    {cells.length > 0 ? (
+      <ul>
+        {cells.map((cell) => (
+          <li><CellEntry cell={cell} heading={value.heading ? 'h3' : 'h2'} /></li>
+        ))}
+      </ul>
+    ) : (
+      <div class="empty">
+        <p>No cells are listed yet.</p>
+      </div>
+    )}
+  </div>
+</section>
