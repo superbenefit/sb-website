@@ -6,6 +6,11 @@
   "main": "./src/worker.ts",
   "compatibility_date": "2026-11-17",
   "compatibility_flags": ["nodejs_compat"],
+  // Only superbenefit.org serves the live site. Without these two, `wrangler
+  // deploy` also publishes it on workers.dev. Branch previews have their own
+  // domain, set in the dashboard.
+  "workers_dev": false,
+  "preview_urls": false,
   // EmDash bindings, by name. On the first `wrangler deploy`, Wrangler
   // creates the D1 database and R2 bucket if they do not exist yet. The
   // adapter adds the SESSION KV and IMAGES bindings to the config it
