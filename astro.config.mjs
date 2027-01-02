@@ -1,4 +1,4 @@
-import { defineConfig, fontProviders } from 'astro/config';
+import { defineConfig, envField, fontProviders } from 'astro/config';
 import cloudflare from '@astrojs/cloudflare';
 import { cacheCloudflare } from '@astrojs/cloudflare/cache';
 import react from '@astrojs/react';
@@ -108,6 +108,14 @@ export default defineConfig({
     // the routable collections with SEO (src/utils/sitemap.ts).
     '/sitemap.xml': rule(['pages', 'cells', 'updates']),
     '/sitemap-[collection].xml': rule(['pages', 'cells', 'updates']),
+  },
+  // Where `astro dev` reads the cells from, for a local governance server.
+  // Unset, it reads the public one. The deployed Worker uses the GOVERNANCE
+  // service binding instead (src/loaders/governance-cells.ts).
+  env: {
+    schema: {
+      GOVERNANCE_URL: envField.string({ context: 'server', access: 'public', optional: true, url: true }),
+    },
   },
   integrations: [
     react(), // Required: the admin UI is a React app
