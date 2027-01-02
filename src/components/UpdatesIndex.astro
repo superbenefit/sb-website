@@ -64,9 +64,9 @@ const older = page < totalPages ? pageHref(page + 1) : null;
   seo={pageEntry.entry ?? undefined}
   collection="pages"
   pageNumber={page}
+  closing={pageEntry.closing}
   noindex={narrowed || query.sort === 'oldest'}
   cache={cache}
-  bandFrom="cream"
 >
   <PageSections page={pageEntry} />
   <SectionDivider from={pageEntry.lastTone} to="cream" bands={pageEntry.lastBands} />

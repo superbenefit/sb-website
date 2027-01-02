@@ -1,19 +1,20 @@
 ---
 /**
- * Contact form section: a heading, text and optional link beside the form
- * (docs/relaunch/mockups/pages/contact.html). The aside is left out when it
- * has no heading, text or link; the form is always shown.
+ * Contact form section: the form, then a heading, text and optional link for
+ * other ways to get in touch, beside it on wide screens. That part is left out
+ * when it has no heading, text or link; the form is always shown.
  *
- * The form posts to the `contact` action (src/actions/contact.ts). Its states
- * (field error, submitting, success, server error) use the mockup's
- * `field--error`, `field__error`, `btn[aria-disabled]`, `spin` and `banner`
- * rules; the mockups show none of them (docs/relaunch/mockups/README.md).
+ * The form posts to the `contact` action (src/actions/contact.ts). A link can
+ * choose the topic for the visitor: /contact/?topic=service (the keys of
+ * TOPICS, src/utils/contact.ts). Once the message is sent, the confirmation
+ * takes the form's place.
  */
 import { sanitizeHref } from 'emdash';
 import type { BlockComponentProps } from 'emdash/ui';
 import type { PageLayoutContactFormBlock } from '../../../emdash-env';
 import type { Placed } from '../../utils/sections';
 import { blockRefs } from '../../utils/edit';
+import { TOPICS } from '../../utils/contact';
 import RichText from '../rich-text/RichText.astro';
 import SectionDivider from './SectionDivider.astro';
 import '../../styles/parts/sec.css';
@@ -31,38 +32,38 @@ const siteKey =
   import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || '0x4AAAAAADtinm8-q80lFVL-';
 const link = value.link_label && value.link_url ? { label: value.link_label, href: sanitizeHref(value.link_url) } : null;
 const ref = blockRefs(place.edit, 'layout', value._key);
+const chosen = Astro.url.searchParams.get('topic');
 const hasAside = Boolean(value.heading || value.body?.length || link);
 ---
 
 <SectionDivider from={place.before} to={place.tone} bands={place.bands} />
 <section class="sec" {...ref()}>
   <div class="wrap contact">
-    {hasAside && (
-      <aside class="contact__aside">
-        {value.heading && <h2 class="display" {...ref('heading')}>{value.heading}</h2>}
-        <RichText value={value.body ?? undefined} inherit editRef={ref('body')} />
-        {link && <a class="more" href={link.href} {...ref('link_label')}>{link.label}</a>}
-      </aside>
-    )}
-
     <form class="form" id="contact-form" method="POST">
+      <fieldset class="field" role="radiogroup">
+        <legend>What is your message about?</legend>
+        <div class="topics">
+          {Object.entries(TOPICS).map(([topic, label]) => (
+            <label class="topic">
+              <input type="radio" name="topic" value={topic} checked={topic === chosen} required />
+              {label}
+            </label>
+          ))}
+        </div>
+      </fieldset>
+
       <div class="field">
-        <label for="name">Name (required)</label>
+        <label for="name">Your name</label>
         <input type="text" id="name" name="name" required maxlength="120" autocomplete="name" />
       </div>
 
       <div class="field">
-        <label for="email">Email (required)</label>
+        <label for="email">Your email address</label>
         <input type="email" id="email" name="email" required maxlength="200" autocomplete="email" />
       </div>
 
       <div class="field">
-        <label for="subject">Subject</label>
-        <input type="text" id="subject" name="subject" maxlength="200" />
-      </div>
-
-      <div class="field">
-        <label for="message">Message (required)</label>
+        <label for="message">Your message</label>
         <textarea id="message" name="message" required rows="6" maxlength="5000"></textarea>
       </div>
 
@@ -75,13 +76,21 @@ const hasAside = Boolean(value.heading || value.body?.length || link);
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" /></svg>
       </button>
     </form>
+
+    {hasAside && (
+      <aside class="contact__aside">
+        {value.heading && <h2 class="display" {...ref('heading')}>{value.heading}</h2>}
+        <RichText value={value.body ?? undefined} inherit editRef={ref('body')} />
+        {link && <a class="more" href={link.href} {...ref('link_label')}>{link.label}</a>}
+      </aside>
+    )}
   </div>
 </section>
 
-<!-- State markup, copied into the form by the script below. The icons take
+<!-- State markup, copied into the page by the script below. The icons take
      the mockup's `field__error svg`, `banner svg` and `btn svg` rules. -->
 <template id="contact-field-error">
-  <p class="field__error">
+  <p class="field__error" tabindex="-1">
     <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" /><path d="M12 7.5v5.5M12 16.5v.01" /></svg>
     <span></span>
   </p>
@@ -91,9 +100,12 @@ const hasAside = Boolean(value.heading || value.body?.length || link);
   <svg class="spin" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12a9 9 0 1 1-9-9" /></svg>
 </template>
 <template id="contact-ok">
-  <div class="banner banner--ok" role="status" tabindex="-1">
+  <div class="sent" role="status" tabindex="-1">
     <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" /><path d="M8 12.5l2.8 2.8L16.5 9.5" /></svg>
-    <p><strong>Message sent.</strong> We reply within a few days.</p>
+    <div>
+      <h2 class="display">Message sent</h2>
+      <p>We will reply to <strong></strong>.</p>
+    </div>
   </div>
 </template>
 <template id="contact-bad">
@@ -106,6 +118,7 @@ const hasAside = Boolean(value.heading || value.body?.length || link);
 
 <script>
   import { actions, isInputError } from 'astro:actions';
+  import { NOT_SENT } from '../../utils/contact';
 
   // Explicit rendering, as Cloudflare recommends for pages reached through
   // client-side navigation:
@@ -126,9 +139,6 @@ const hasAside = Boolean(value.heading || value.body?.length || link);
       };
     }
   }
-
-  /** Shown when the message was not sent for a reason the visitor can't fix: the action's own wording. */
-  const NOT_SENT = 'We could not send your message right now. Please try again in a few minutes.';
 
   let widgetId: string | undefined;
 
@@ -163,6 +173,9 @@ const hasAside = Boolean(value.heading || value.body?.length || link);
     const form = document.querySelector<HTMLFormElement>('#contact-form');
     if (!form || form.dataset.contactInit === 'true') return;
     form.dataset.contactInit = 'true';
+    // With the script running, the action's errors are shown beside the
+    // fields, so the browser's own are not needed.
+    form.noValidate = true;
 
     const submitBtn = form.querySelector<HTMLButtonElement>('button[type="submit"]');
     const idle = submitBtn ? Array.from(submitBtn.childNodes) : [];
@@ -177,13 +190,21 @@ const hasAside = Boolean(value.heading || value.body?.length || link);
       });
     }
 
-    function showBanner(f: HTMLFormElement, id: 'contact-ok' | 'contact-bad', message?: string) {
-      const banner = clone(id).firstElementChild as HTMLElement | null;
+    function showBanner(f: HTMLFormElement, message: string) {
+      const banner = clone('contact-bad').firstElementChild as HTMLElement | null;
       if (!banner) return;
-      const p = banner.querySelector('p');
-      if (message !== undefined && p) p.textContent = message;
+      banner.querySelector('p')?.append(message);
       f.insertBefore(banner, f.firstChild);
       banner.focus();
+    }
+
+    function showSent(f: HTMLFormElement, email: string) {
+      const sent = clone('contact-ok').firstElementChild as HTMLElement | null;
+      if (!sent) return;
+      sent.querySelector('strong')?.append(email);
+      removeWidget();
+      f.replaceWith(sent);
+      sent.focus();
     }
 
     function showFieldError(f: HTMLFormElement, field: string, messages: string[]) {
@@ -198,7 +219,7 @@ const hasAside = Boolean(value.heading || value.body?.length || link);
       if (span) span.textContent = messages.join(', ');
       wrapper.classList.add('field--error');
       wrapper.appendChild(error);
-      const input = wrapper.querySelector('input:not([type="hidden"]), textarea');
+      const input = wrapper.matches('fieldset') ? wrapper : wrapper.querySelector('input:not([type="hidden"]), textarea');
       input?.setAttribute('aria-invalid', 'true');
       input?.setAttribute('aria-describedby', error.id);
     }
@@ -227,23 +248,21 @@ const hasAside = Boolean(value.heading || value.body?.length || link);
         const { data, error } = await actions.contact(formData);
 
         if (data?.ok) {
-          form.reset();
-          resetWidget();
-          showBanner(form, 'contact-ok');
+          showSent(form, String(formData.get('email')));
         } else if (isInputError(error)) {
           for (const [field, messages] of Object.entries(error.fields)) {
             showFieldError(form, field, messages ?? []);
           }
-          form.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus();
+          form.querySelector<HTMLElement>('.field--error :is(input:not([type="hidden"]), textarea, .field__error)')?.focus();
         } else {
           // Astro gives this code, with the response's own text as the message,
           // to an answer that isn't the action's, such as a gateway's error page.
-          showBanner(form, 'contact-bad', error?.code === 'INTERNAL_SERVER_ERROR' ? NOT_SENT : error?.message);
+          showBanner(form, error && error.code !== 'INTERNAL_SERVER_ERROR' ? error.message : NOT_SENT);
           resetWidget();
         }
       } catch {
         // No connection
-        showBanner(form, 'contact-bad', NOT_SENT);
+        showBanner(form, NOT_SENT);
       } finally {
         setSubmitting(false);
       }
@@ -280,13 +299,9 @@ const hasAside = Boolean(value.heading || value.body?.length || link);
 ></script>
 
 <style>
-  /* The `contact`, `form`, `field`, `btn[aria-disabled]`, `spin` and `banner`
-     rules from docs/relaunch/mockups/mockups.css, unchanged except that the
-     design tool's `.is-focus` stand-in is left out and the disabled-button
-     selector carries `.form` (see the note on that rule). The state elements come
-     from this page's <template>s, so the scoped selectors reach them. The
-     Turnstile container keeps the mockup placeholder's 65 px height so the
-     form does not move when the widget appears; the widget is not restyled. */
+  /* The state elements come from this page's <template>s, so the scoped
+     selectors reach them. The Turnstile container keeps the widget's 65 px
+     height so the form does not move when the widget appears. */
   .contact {
     display: grid;
     gap: var(--space-xl-half);
@@ -304,24 +319,60 @@ const hasAside = Boolean(value.heading || value.body?.length || link);
   .contact__aside .more:hover {
     color: inherit;
   }
-  .contact__aside h2 {
-    margin-bottom: var(--space-sm);
+  .contact .contact__aside h2 {
+    font-size: var(--text-xl);
   }
   .form {
     display: grid;
-    gap: 1.25rem;
+    gap: 1.5rem;
   }
   .field {
     display: grid;
-    gap: 0.4rem;
+    gap: 0.5rem;
+    min-width: 0;
   }
-  .field label {
-    font-size: var(--text-xs);
+  .field label, .field legend {
     font-weight: 600;
-    letter-spacing: 0.1em;
-    text-transform: uppercase;
   }
-  .field input, .field textarea {
+  .field legend {
+    margin-bottom: 0.5rem;
+  }
+  /* The topics side by side where they fit, each a box as tall as a text field. */
+  .topics {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+  }
+  .topics .topic {
+    display: flex;
+    flex: 1 1 12rem;
+    align-items: center;
+    gap: 0.75rem;
+    min-height: 3rem;
+    padding: 0.5rem 0.9rem;
+    background: var(--color-cream-light);
+    border: var(--rule);
+    border-radius: var(--radius-sm);
+    font-weight: 500;
+    cursor: pointer;
+  }
+  .topic:has(:checked) {
+    background: var(--color-gold);
+  }
+  .topic:has(:focus-visible) {
+    outline: 3px solid var(--color-charcoal);
+    outline-offset: 3px;
+  }
+  .topic input {
+    flex: 0 0 auto;
+    width: 1.25rem;
+    height: 1.25rem;
+    accent-color: var(--color-charcoal);
+  }
+  .topic input:focus-visible {
+    outline: none;
+  }
+  .field > input, .field textarea {
     width: 100%;
     min-height: 3rem;
     padding: 0.7rem 0.9rem;
@@ -336,11 +387,11 @@ const hasAside = Boolean(value.heading || value.body?.length || link);
     min-height: 10rem;
     resize: vertical;
   }
-  .field input:focus-visible, .field textarea:focus-visible {
+  .field > input:focus-visible, .field textarea:focus-visible {
     outline: 3px solid var(--color-charcoal);
     outline-offset: 3px;
   }
-  .field--error input, .field--error textarea {
+  .field--error > input, .field--error textarea, .field--error .topic {
     border-color: var(--color-red-deep);
     border-width: 3px;
   }
@@ -351,8 +402,9 @@ const hasAside = Boolean(value.heading || value.body?.length || link);
     font-size: var(--text-sm);
     font-weight: 600;
     color: var(--color-red-deep);
+    overflow-wrap: anywhere;
   }
-  .field__error svg, .banner svg {
+  .field__error svg, .banner svg, .sent svg {
     width: 1.2em;
     height: 1.2em;
     flex: 0 0 auto;
@@ -405,17 +457,31 @@ const hasAside = Boolean(value.heading || value.body?.length || link);
     height: 1.5rem;
     margin-top: 0.1em;
   }
-  .banner--ok {
-    background: var(--color-green-sage);
-  }
   .banner--bad {
     background: var(--color-red-deep);
     color: var(--color-cream);
     border-color: var(--color-black);
   }
+  .sent {
+    display: flex;
+    gap: var(--space-md);
+    align-items: flex-start;
+  }
+  .sent svg {
+    width: 3rem;
+    height: 3rem;
+  }
+  .contact .sent h2 {
+    font-size: clamp(1.75rem, 1.4rem + 1.5vw, 2.5rem);
+  }
+  .sent p {
+    margin-top: var(--space-sm);
+    font-size: var(--text-lg);
+    overflow-wrap: anywhere;
+  }
   @media (min-width: 900px) {
     .contact {
-      grid-template-columns: minmax(0px, 5fr) minmax(0px, 7fr);
+      grid-template-columns: minmax(0px, 7fr) minmax(0px, 4fr);
       gap: var(--space-xl);
       align-items: start;
     }

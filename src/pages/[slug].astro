@@ -8,10 +8,8 @@
  * docs/relaunch/mockups/pages/ (about, accelerator, services, contact).
  *
  * The page is its hero, then its sections (the Sections field, seed/seed.json
- * `blockTypes`) in the editor's order. The closing band's first button repeats
- * the hero's button when it has one. A page with a contact form section loads
- * Turnstile early and leads its closing band with the band's own link, as the
- * contact mockup does.
+ * `blockTypes`) in the editor's order, then its closing band when it has one.
+ * A page with a contact form section loads Turnstile early.
  *
  * Other routes come first (https://docs.astro.build/en/guides/routing/#route-priority-order):
  * `/` (the entry `home`, which /home redirects to), /updates/ (the entry
@@ -30,7 +28,6 @@ if (!page?.entry) {
   return Astro.rewrite('/404');
 }
 if (Astro.cache?.enabled) for (const hint of page.cacheHints) Astro.cache.set(hint);
-const button = page.hero.button_label && page.hero.button_url ? page.hero : undefined;
 const hasContactForm = page.sections.some((section) => section._type === 'contact_form');
 ---
 
@@ -39,11 +36,8 @@ const hasContactForm = page.sections.some((section) => section._type === 'contac
   description={page.description || page.title}
   seo={page.entry}
   collection="pages"
-  bandFrom={page.lastTone}
-  bandLabel={button?.button_label ?? undefined}
-  bandLabelRef={button?.ref('button_label')}
-  bandHref={button?.button_url ?? undefined}
-  bandLead={hasContactForm ? 'band' : undefined}
+  lastTone={page.lastTone}
+  closing={page.closing}
   cache={page.cache}
   preconnect={hasContactForm ? ['https://challenges.cloudflare.com'] : undefined}
 >

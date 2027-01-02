@@ -152,6 +152,10 @@ export interface Page {
   hero_colour?: "Black" | "Charcoal" | "Green" | "Orange" | "Red" | "Gold";
   hero_logo?: boolean;
   layout?: PageLayoutBlock[];
+  closing_heading?: string;
+  closing_text?: string;
+  closing_button_label?: string;
+  closing_button_url?: string;
   createdAt: Date;
   updatedAt: Date;
   publishedAt: Date | null;

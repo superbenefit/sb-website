@@ -6,6 +6,7 @@ import assert from 'node:assert/strict';
 import { after, before, test } from 'node:test';
 import { chromium } from 'playwright-core';
 import type { Browser, Page } from 'playwright-core';
+import { NOT_SENT } from '../src/utils/contact.ts';
 import { HUMAN, startSite } from './site.ts';
 
 let site: Awaited<ReturnType<typeof startSite>>;
@@ -37,28 +38,29 @@ after(async () => {
 });
 
 /** Fills in and sends the form; returns what the page then says. */
-async function send() {
+async function send(says = '#contact-form .banner') {
   await page.goto(`${site.origin}/contact/`);
+  await page.check('[name="topic"][value="service"]');
   await page.fill('#name', 'Ana');
   await page.fill('#email', 'ana@example.org');
   await page.fill('#message', 'Hello there');
   await page.click('#contact-form button[type="submit"]');
-  return (await page.locator('#contact-form .banner').innerText({ timeout: 5000 })).trim();
+  return (await page.locator(says).innerText({ timeout: 5000 })).trim();
 }
 
-const FAILED = 'We could not send your message right now. Please try again in a few minutes.';
 
 test('a visitor is told when the message is sent', async () => {
-  assert.match(await send(), /^Message sent\./);
+  assert.match(await send('.sent'), /^Message sent\s+We will reply to ana@example\.org\.$/);
+  assert.equal(await page.locator('#contact-form').count(), 0);
 });
 
 test('a visitor is told when the message could not be sent, and keeps what they wrote', async () => {
   await page.route('**/_actions/contact/', (route) => route.abort());
-  assert.equal(await send(), FAILED, 'no connection');
+  assert.equal(await send(), NOT_SENT, 'no connection');
   assert.equal(await page.inputValue('#message'), 'Hello there');
   await page.unroute('**/_actions/contact/');
 
   // An error page from in front of the site, not an answer from the form's action
   await page.route('**/_actions/contact/', (route) => route.fulfill({ status: 502, contentType: 'text/html', body: '<html>Bad gateway</html>' }));
-  assert.equal(await send(), FAILED, 'an error page');
+  assert.equal(await send(), NOT_SENT, 'an error page');
 });

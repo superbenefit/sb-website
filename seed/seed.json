@@ -600,9 +600,29 @@
             ],
             "maxItems": 12
           }
+        },
+        {
+          "slug": "closing_heading",
+          "label": "Closing heading",
+          "type": "string"
+        },
+        {
+          "slug": "closing_text",
+          "label": "Closing text",
+          "type": "text"
+        },
+        {
+          "slug": "closing_button_label",
+          "label": "Closing button label",
+          "type": "string"
+        },
+        {
+          "slug": "closing_button_url",
+          "label": "Closing button link",
+          "type": "string"
         }
       ],
-      "description": "Every page of the site but a cell or an update, at /{slug}/ (the entry \"home\" is /, the entry \"updates\" heads /updates/). A page opens with its hero (heading, introduction, buttons, in the hero colour), then its sections in order.",
+      "description": "Every page of the site but a cell or an update, at /{slug}/ (the entry \"home\" is /, the entry \"updates\" heads /updates/). A page opens with its hero (heading, introduction, buttons, in the hero colour), then its sections in order. The closing fields are the band at the end, left out when they are empty.",
       "icon": "files",
       "sortOrder": 1,
       "titleField": "title"
@@ -722,57 +742,7 @@
       ]
     }
   ],
-  "widgetAreas": [
-    {
-      "name": "closing-band",
-      "label": "Closing band",
-      "description": "The call-to-action band at the foot of every page except the error pages. One content widget: its title is the heading, its first paragraph is the text, and the link in its last paragraph is the second button.",
-      "widgets": [
-        {
-          "type": "content",
-          "title": "Tell us what you are working on.",
-          "content": [
-            {
-              "_type": "block",
-              "_key": "text",
-              "style": "normal",
-              "markDefs": [],
-              "children": [
-                {
-                  "_type": "span",
-                  "_key": "text-span",
-                  "text": "We read every message. Write to us, or join the community on Discord.",
-                  "marks": []
-                }
-              ]
-            },
-            {
-              "_type": "block",
-              "_key": "button",
-              "style": "normal",
-              "markDefs": [
-                {
-                  "_type": "link",
-                  "_key": "discord",
-                  "href": "https://discord.gg/DMezXT7UAt"
-                }
-              ],
-              "children": [
-                {
-                  "_type": "span",
-                  "_key": "button-span",
-                  "text": "Join the Discord",
-                  "marks": [
-                    "discord"
-                  ]
-                }
-              ]
-            }
-          ]
-        }
-      ]
-    }
-  ],
+  "widgetAreas": [],
   "sections": [
     {
       "slug": "contact-prompt",

@@ -24,6 +24,6 @@ if (Astro.cache?.enabled) for (const hint of page.cacheHints) Astro.cache.set(hi
 const pageTitle = 'Make Better Faster';
 ---
 
-<BaseLayout title={pageTitle} description={page.description} seo={page.entry ?? undefined} collection="pages" siteFirst bandFrom={page.lastTone} cache={page.cache}>
+<BaseLayout title={pageTitle} description={page.description} seo={page.entry ?? undefined} collection="pages" siteFirst lastTone={page.lastTone} closing={page.closing} cache={page.cache}>
   <PageSections page={page} />
 </BaseLayout>
