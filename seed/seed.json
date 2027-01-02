@@ -2,7 +2,7 @@
   "version": "1",
   "meta": {
     "name": "SuperBenefit",
-    "description": "Content model for superbenefit.org: site settings, page section block types, three collections (pages, cells, updates), two taxonomies, the cell and update relation, reusable sections, the closing band and three menus (docs/relaunch/architecture.md, Content model)."
+    "description": "Content model for superbenefit.org: site settings, page section block types, two collections (pages, cells), reusable sections, the closing band and three menus (docs/relaunch/architecture.md, Content model)."
   },
   "settings": {
     "title": "SuperBenefit",
@@ -634,100 +634,12 @@
           "slug": "body",
           "label": "About the cell",
           "type": "portableText"
-        },
-        {
-          "slug": "updates",
-          "label": "Updates",
-          "type": "reference",
-          "validation": {
-            "relation": "updates_cell"
-          }
         }
       ],
-      "description": "The cover, story and updates of each cell, at /cells/{slug}/. Which cells there are, and each one's name, description, logo and website, come from the governance server: an entry belongs to the cell with the same slug.",
+      "description": "The cover and story of each cell, at /cells/{slug}/. Which cells there are, and each one's name, description, logo and website, come from the governance server: an entry belongs to the cell with the same slug.",
       "icon": "rocket-launch",
       "sortOrder": 2,
       "titleField": "title"
-    },
-    {
-      "slug": "updates",
-      "label": "Updates",
-      "labelSingular": "Update",
-      "supports": [
-        "drafts",
-        "revisions",
-        "preview",
-        "seo"
-      ],
-      "urlPattern": "/updates/{slug}",
-      "fields": [
-        {
-          "slug": "title",
-          "label": "Title",
-          "type": "string",
-          "required": true
-        },
-        {
-          "slug": "excerpt",
-          "label": "Summary",
-          "type": "text"
-        },
-        {
-          "slug": "cover",
-          "label": "Cover",
-          "type": "image"
-        },
-        {
-          "slug": "body",
-          "label": "Text",
-          "type": "portableText"
-        },
-        {
-          "slug": "cell",
-          "label": "Cell",
-          "type": "reference",
-          "validation": {
-            "relation": "updates_cell"
-          }
-        }
-      ],
-      "description": "Articles and news. Each has its own page under /updates/.",
-      "icon": "newspaper",
-      "sortOrder": 3,
-      "titleField": "title",
-      "dateField": "publishedAt"
-    }
-  ],
-  "relations": [
-    {
-      "slug": "updates_cell",
-      "parentCollection": "updates",
-      "childCollection": "cells",
-      "parentLabel": "Updates",
-      "parentLabelSingular": "Update",
-      "childLabel": "Cell",
-      "childLabelSingular": "Cell",
-      "maxChildrenPerParent": 1
-    }
-  ],
-  "taxonomies": [
-    {
-      "name": "category",
-      "label": "Categories",
-      "labelSingular": "Category",
-      "hierarchical": true,
-      "collections": [
-        "updates"
-      ]
-    },
-    {
-      "name": "tag",
-      "label": "Tags",
-      "labelSingular": "Tag",
-      "hierarchical": false,
-      "collections": [
-        "updates"
-      ]
     }
   ],
   "menus": [

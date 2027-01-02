@@ -3,14 +3,13 @@
  * Latest updates: the three newest updates, each with its cell. With no
  * updates the section still shows, holding the editor's "no updates" text.
  */
-import { getEmDashCollection, getEmDashReferences, sanitizeHref } from 'emdash';
-import type { CacheHint } from 'emdash';
+import { sanitizeHref } from 'emdash';
 import type { BlockComponentProps } from 'emdash/ui';
 import type { PageLayoutLatestUpdatesBlock } from '../../../emdash-env';
 import type { Placed } from '../../utils/sections';
 import { blockRefs } from '../../utils/edit';
+import { toEntryItem } from '../../utils/updates';
 import EntryList from '../EntryList.astro';
-import type { EntryItem } from '../EntryList.astro';
 import SectionDivider from './SectionDivider.astro';
 import '../../styles/parts/sec.css';
 import '../../styles/parts/more.css';
@@ -20,30 +19,7 @@ type Props = BlockComponentProps<PageLayoutLatestUpdatesBlock>;
 const { value } = Astro.props;
 const place = (value as Placed<PageLayoutLatestUpdatesBlock>).__place;
 
-const latest = await getEmDashCollection('updates', { limit: 3, orderBy: { published_at: 'desc' } });
-if (latest.error) throw latest.error;
-const hints: (CacheHint | undefined)[] = [latest.cacheHint];
-// Each update's cell, by the entry its `cell` reference field names
-// (https://docs.emdashcms.com/guides/querying-content/#paginate-a-reference-field).
-const updates: EntryItem[] = await Promise.all(
-  latest.entries.map(async ({ data, edit }) => {
-    const refs = await getEmDashReferences('updates', data.id, 'cell', { limit: 1 });
-    if (refs.error) throw refs.error;
-    hints.push(refs.cacheHint);
-    const [category] = data.terms?.category ?? [];
-    return {
-      href: `/updates/${data.slug ?? data.id}/`,
-      title: data.title,
-      date: data.publishedAt,
-      excerpt: data.excerpt,
-      cover: data.cover,
-      edit,
-      cell: place.cells?.cells.find(({ entry }) => entry && entry.data.id === refs.entries[0]?.data.id),
-      category: category ? { label: category.label, href: `/updates/?category=${encodeURIComponent(category.slug)}` } : null,
-    };
-  }),
-);
-if (Astro.cache?.enabled && place.cells?.complete !== false) for (const hint of hints) if (hint) Astro.cache.set(hint);
+const updates = (place.updates ?? []).slice(0, 3).map((update) => toEntryItem(update, place.cells?.cells));
 const link = value.link_label && value.link_url ? { label: value.link_label, href: sanitizeHref(value.link_url) } : null;
 const ref = blockRefs(place.edit, 'layout', value._key);
 const arrow = 'M5 12h14M13 6l6 6-6 6';

@@ -93,23 +93,7 @@ async function main() {
 
   // Beta has no body: in edit mode its empty rich text field must still offer an editor.
   const cells = [cell('alpha'), cell('beta', { body: null })];
-  const cellIds = {};
-  for (const entry of cells) cellIds[entry.slug] = await upsert(call, 'cells', entry);
-
-  const update = (slug, cellSlug) => {
-    const p = (f) => m('updates', slug, f);
-    return {
-      slug,
-      data: {
-        title: `Update ${slug} ${p('title')}`,
-        excerpt: `Update ${slug} excerpt ${p('excerpt')}`,
-        cover: image(`Cover of ${slug}`),
-        body: pt('b', `Update ${slug} body ${p('body')}`),
-      },
-      references: { cell: cellSlug ? [cellIds[cellSlug]] : [] },
-    };
-  };
-  for (const entry of [update('first', 'alpha'), update('second', null)]) await upsert(call, 'updates', entry);
+  for (const entry of cells) await upsert(call, 'cells', entry);
 
   const items = (sub) => [0, 1].map((i) => ({ item: `Item ${i} ${sub(`${i}.item`)}` }));
   const named = (sub) => [0, 1].map((i) => ({ title: `Name ${i} ${sub(`${i}.title`)}`, summary: `Line ${i} ${sub(`${i}.summary`)}`, detail: `Detail ${i} ${sub(`${i}.detail`)}` }));
@@ -131,7 +115,7 @@ async function main() {
       ['t', 'text_section', { section_label: true, heading: true, body: 'pt', background: 'Charcoal' }],
       ['il', 'item_list', { heading: true, note: true, items: named }],
       ['cl', 'cell_list', { heading: true, note: true }],
-      ['gt', 'grouped_text', { heading: true, body: 'pt', note: 'pt', numbered: true, background: 'Charcoal' }],
+      ['gt', 'grouped_text', { heading: true, body: 'pt', note: 'pt', numbered: () => true, background: 'Charcoal' }],
     ]),
     // Two services in a row: one list under the first one's heading.
     page('services', 'Services', { ...SHORT_HERO, hero_colour: 'Orange' }, [
@@ -146,14 +130,14 @@ async function main() {
   ];
   for (const entry of pages) await upsert(call, 'pages', entry);
 
-  console.log(`Fixture ready: ${pages.length} pages, ${cells.length} cells, 2 updates.`);
+  console.log(`Fixture ready: ${pages.length} pages, ${cells.length} cells.`);
 }
 
 /** Creates or updates the entry with this slug, then publishes it. Returns its ID. */
-async function upsert(call, collection, { slug, data, references }) {
+async function upsert(call, collection, { slug, data }) {
   const list = await call('GET', `/_emdash/api/content/${collection}?limit=100`);
   const existing = list.items.find((item) => item.slug === slug);
-  const body = { data, ...(references ? { references } : {}) };
+  const body = { data };
   const saved = existing
     ? await call('PUT', `/_emdash/api/content/${collection}/${existing.id}`, body)
     : await call('POST', `/_emdash/api/content/${collection}`, { slug, ...body });

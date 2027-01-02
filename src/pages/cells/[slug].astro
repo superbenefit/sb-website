@@ -6,7 +6,7 @@
  * (docs/relaunch/architecture.md, Cells).
  *
  * The name, description, logo and website come from the governance server,
- * which decides whether the cell exists; the cover, story and updates from the
+ * which decides whether the cell exists; the cover and story from the
  * EmDash entry with the same slug, which a cell may not have yet
  * (src/utils/cells.ts). An unknown slug renders the 404 page. When the server
  * can't be reached, the entry stands in and the page isn't cached; with no
@@ -17,13 +17,9 @@
  * cell has a file. Its cache hint goes to Astro.cache.set(); the route rule is
  * `/cells/[slug]` in astro.config.mjs.
  *
- * Related updates: an update names its cell in its `cell` reference field,
- * and the cell's `updates` field is the other end of that relation
- * (seed/seed.json `relations`), so the cell is read with its updates in
- * one call (getEmDashEntry `references`,
- * https://docs.emdashcms.com/guides/relations/#read-links-in-a-template).
- * The linking side carries no order, so the page sorts them newest first and
- * keeps three. An editor sees and changes the same list on the cell.
+ * Its updates are the newest three that name it, from the knowledge server
+ * (src/utils/updates.ts). When that server can't be reached, the page leaves
+ * them out and isn't cached.
  *
  * Whatever a cell lacks is left out, with the section or column it fills.
  */
@@ -39,9 +35,9 @@ import WaveDivider from '../../components/WaveDivider.astro';
 import CellLogo from '../../components/CellLogo.astro';
 import ImageSlot from '../../components/ImageSlot.astro';
 import EntryList from '../../components/EntryList.astro';
-import type { EntryItem } from '../../components/EntryList.astro';
 import RichText from '../../components/rich-text/RichText.astro';
 import { toCell } from '../../utils/cells';
+import { getUpdates, toEntryItem } from '../../utils/updates';
 import '../../styles/parts/sec.css';
 import '../../styles/parts/more.css';
 
@@ -49,9 +45,10 @@ import '../../styles/parts/more.css';
 const UPDATES_SHOWN = 3;
 const slug = decodeSlug(Astro.params.slug);
 if (!slug) return Astro.rewrite('/404');
-const [governance, { entry, cacheHint, error, isPreview }] = await Promise.all([
+const [governance, { entry, cacheHint, error, isPreview }, updates] = await Promise.all([
   getLiveEntry('governanceCells', slug),
-  getEmDashEntry('cells', slug, { references: { updates: { limit: 100 } } }),
+  getEmDashEntry('cells', slug),
+  getUpdates(),
 ]);
 if (error) throw error;
 const unlisted = LiveEntryNotFoundError.is(governance.error);
@@ -62,20 +59,13 @@ if (unreachable) {
 }
 if (unlisted && !(entry && isPreview)) return Astro.rewrite('/404');
 const cell = entry ? toCell(governance.entry?.data ?? null, entry) : toCell(governance.entry!.data, null);
-if (Astro.cache?.enabled && !unreachable) Astro.cache.set(cacheHint);
+const cache = !unreachable && updates.complete;
+if (Astro.cache?.enabled && cache) Astro.cache.set(cacheHint);
 
-const stamp = (date: Date | null | undefined) => date?.getTime() ?? 0;
-const updates: EntryItem[] = [...(entry?.references?.updates.entries ?? [])]
-  .sort((a, b) => stamp(b.data.publishedAt ?? b.data.createdAt) - stamp(a.data.publishedAt ?? a.data.createdAt))
+const latest = updates.updates
+  .filter((update) => update.cell === slug)
   .slice(0, UPDATES_SHOWN)
-  .map(({ id, data, edit }) => ({
-    href: `/updates/${data.slug ?? id}/`,
-    title: data.title,
-    date: data.publishedAt ?? data.createdAt,
-    excerpt: data.excerpt ?? undefined,
-    cover: data.cover,
-    edit,
-  }));
+  .map((update) => toEntryItem(update));
 
 const { cover, body } = entry?.data ?? {};
 const hasStory = Boolean(cover || body?.length || getEditMeta(body));
@@ -87,8 +77,8 @@ const ref = (field: string) => fieldRef(entry?.edit, field);
   description={cell.description ?? ''}
   seo={entry ?? undefined}
   collection="cells"
-  bandFrom={updates.length > 0 ? 'green' : hasStory ? 'cream' : 'red'}
-  cache={!unreachable}
+  bandFrom={latest.length > 0 ? 'green' : hasStory ? 'cream' : 'red'}
+  cache={cache}
 >
   {/* schema.org Organization (https://schema.org/Organization), a member of
       SuperBenefit (memberOf). */}
@@ -127,7 +117,7 @@ const ref = (field: string) => fieldRef(entry?.edit, field);
       </section>
     </>
   )}
-  {updates.length > 0 && (
+  {latest.length > 0 && (
     <>
       <WaveDivider bg={hasStory ? 'cream' : 'red'} fill="green" />
       <section class="sec sec--sage">
@@ -136,7 +126,7 @@ const ref = (field: string) => fieldRef(entry?.edit, field);
             <h2 class="display">Updates from this cell</h2>
             <a class="more" href={`/updates/?cell=${cell.slug}`}>All updates <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" /></svg></a>
           </div>
-          <EntryList entries={updates} />
+          <EntryList entries={latest} />
         </div>
       </section>
     </>

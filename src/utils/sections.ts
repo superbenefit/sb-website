@@ -16,9 +16,10 @@
  * hero. A section's own colour comes from its type (and, for a text section,
  * its Background setting).
  *
- * The cells are read here, not in the sections that show them: a section
- * renders after the response headers are sent, too late to keep a page out of
- * the cache when the governance server can't be reached (`cache`).
+ * The cells and updates are read here, not in the sections that show them: a
+ * section renders after the response headers are sent, too late to keep a page
+ * out of the cache when the governance or knowledge server can't be reached
+ * (`cache`). Without the updates, the page leaves their section out.
  */
 import { getEmDashEntry } from 'emdash';
 import type { CacheHint, ContentEntry, EditProxy } from 'emdash';
@@ -26,6 +27,8 @@ import { getCells } from './cells';
 import type { Cells } from './cells';
 import { fieldRef } from './edit';
 import type { EditAttrs } from './edit';
+import { getUpdates } from './updates';
+import type { Update } from './updates';
 import type { Page, PageLayoutBlock } from '../../emdash-env';
 
 export type HeroVariant = 'home' | 'black' | 'charcoal' | 'gold' | 'green' | 'orange' | 'red';
@@ -56,6 +59,8 @@ export interface Place {
   edit?: EditProxy;
   /** The cells, for the sections that show them. */
   cells?: Cells;
+  /** The updates, newest first, for the sections that show them. */
+  updates?: Update[];
 }
 
 /** A section: one block of the page's Sections field. */
@@ -101,7 +106,7 @@ export type Hero = { [K in HeroField]?: string | null } & {
 export interface PageSections {
   entry: ContentEntry<Page> | null;
   cacheHints: CacheHint[];
-  /** False when the cells couldn't all be read: the page must not be stored. */
+  /** False when the cells or updates couldn't be read: the page must not be stored. */
   cache: boolean;
   hero: Hero;
   /** The sections after the hero. */
@@ -136,7 +141,7 @@ function toneOf(block: SectionBlock): Tone {
 /** Places the sections that follow the hero, whose place is `hero`. */
 export function placeSections(
   layout: readonly SectionBlock[],
-  options: { hero: HeroVariant; heroArt: boolean; edit?: EditProxy; cells?: Cells },
+  options: { hero: HeroVariant; heroArt: boolean; edit?: EditProxy; cells?: Cells; updates?: Update[] },
   hero: Place,
 ): Pick<PageSections, 'sections' | 'lastTone' | 'lastBands'> {
   const sections: Placed[] = [];
@@ -151,7 +156,7 @@ export function placeSections(
     const tone = toneOf(block);
     if (last) last.__place.after = tone;
     else hero.after = tone;
-    const place: Place = { before, bands, tone, after: null, hero: options.hero, heroArt: options.heroArt, edit: options.edit, cells: options.cells };
+    const place: Place = { before, bands, tone, after: null, hero: options.hero, heroArt: options.heroArt, edit: options.edit, cells: options.cells, updates: options.updates };
     if (GROUPED.has(block._type)) place.group = [];
     sections.push({ ...block, __place: place });
     before = tone;
@@ -192,13 +197,17 @@ export async function getPageSections(slug: string, options: { fallback: string;
       }
     : { heading: name, ref: () => ({}), place };
 
-  const blocks = Array.isArray(data?.layout) ? data.layout : [];
-  const cells = blocks.some((block) => WITH_CELLS.has(block._type)) ? await getCells() : undefined;
-  const placed = placeSections(blocks, { hero: variant, heroArt, edit, cells }, place);
+  const layout = Array.isArray(data?.layout) ? data.layout : [];
+  const [cells, updates] = await Promise.all([
+    layout.some((block) => WITH_CELLS.has(block._type)) ? getCells() : undefined,
+    layout.some((block) => block._type === 'latest_updates') ? getUpdates() : undefined,
+  ]);
+  const blocks = updates?.complete === false ? layout.filter((block) => block._type !== 'latest_updates') : layout;
+  const placed = placeSections(blocks, { hero: variant, heroArt, edit, cells, updates: updates?.updates }, place);
   return {
     entry: entry ?? null,
     cacheHints: [cacheHint, cells?.cacheHint].filter((hint): hint is CacheHint => hint !== undefined),
-    cache: cells?.complete ?? true,
+    cache: (cells?.complete ?? true) && (updates?.complete ?? true),
     hero,
     ...placed,
     title: hero.heading,
