@@ -257,7 +257,7 @@ const page = createPublicPageContext({
       function scrollToHash() {
         const hash = window.location.hash;
         if (hash) {
-          const el = document.querySelector(hash);
+          const el = document.getElementById(decodeURIComponent(hash.slice(1)));
           if (el) {
             setTimeout(() => {
               el.scrollIntoView({ behavior: 'smooth' });

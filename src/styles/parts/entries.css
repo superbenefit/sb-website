@@ -1,5 +1,5 @@
 /* Update list and entry: .entries, .entry.
-   Copied from docs/relaunch/mockups/mockups.css, without the line above each entry (spacing separates them, as in the accelerator page's list of cells). Shared part:
+   Copied from docs/relaunch/mockups/mockups.css, without the line above each entry (spacing separates them, as in the accelerator page's list of cells) and with covers at 2:1, the shape they are made in, so that none is cut. Shared part:
    import it from the page or component that uses these classes. */
 
 .entries  {
@@ -13,7 +13,7 @@
 }
 .entry__cover  {
     order: -1;
-    aspect-ratio: 16 / 9;
+    aspect-ratio: 2 / 1;
     border: var(--rule);
     border-radius: var(--radius-md);
     overflow: hidden;

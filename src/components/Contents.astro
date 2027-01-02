@@ -1,0 +1,201 @@
+---
+/**
+ * The contents of a long text, from its headings: "On this page" beside the
+ * text from 1024px, and under that a bar with a Contents button, which opens
+ * the list over the page. Both stay in view while the text scrolls and show the
+ * section being read.
+ *
+ * Built like Starlight's table of contents
+ * (https://github.com/withastro/starlight, TableOfContents and
+ * MobileTableOfContents), which the governance site follows too: a <details>
+ * for the bar, and an IntersectionObserver for the section being read. Without
+ * JavaScript both are plain links.
+ */
+import type { MarkdownHeading } from 'astro';
+import ContentsList from './ContentsList.astro';
+
+interface Props {
+  headings: MarkdownHeading[];
+}
+
+const { headings } = Astro.props;
+---
+
+<page-contents class="bar">
+  <nav aria-label="Contents">
+    <details>
+      <summary>
+        <span class="bar__button">
+          Contents <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6" /></svg>
+        </span>
+        <span class="bar__current"></span>
+      </summary>
+      <div class="bar__list"><ContentsList headings={headings} /></div>
+    </details>
+  </nav>
+</page-contents>
+<page-contents class="side">
+  <nav aria-labelledby="on-this-page">
+    <h2 id="on-this-page">On this page</h2>
+    <ContentsList headings={headings} />
+  </nav>
+</page-contents>
+
+<script>
+  class PageContents extends HTMLElement {
+    #left = new AbortController();
+
+    connectedCallback() {
+      const { signal } = (this.#left = new AbortController());
+      const links = [...this.querySelectorAll('a')];
+      const headings = links.map((link) => document.getElementById(decodeURIComponent(link.hash.slice(1))));
+      const name = this.querySelector('.bar__current');
+
+      const reached = new Set<Element>();
+      const observer = new IntersectionObserver(
+        (changes) => {
+          for (const { target, isIntersecting } of changes) {
+            if (isIntersecting) reached.add(target);
+            else reached.delete(target);
+          }
+          // The section being read is the last one whose heading has been reached.
+          const current = headings.findLastIndex((heading) => heading && reached.has(heading));
+          links.forEach((link, i) => {
+            if (i === current) link.setAttribute('aria-current', 'true');
+            else link.removeAttribute('aria-current');
+          });
+          if (name) name.textContent = links[current]?.textContent ?? '';
+        },
+        // The top 40% of the screen and everything above it.
+        { rootMargin: '100000px 0px -60% 0px' },
+      );
+      for (const heading of headings) if (heading) observer.observe(heading);
+      signal.addEventListener('abort', () => observer.disconnect());
+
+      const list = this.querySelector('details');
+      if (!list) return;
+      // A tap on a link, or anywhere outside the list, closes it. The Menu button is outside it too.
+      document.addEventListener(
+        'click',
+        ({ target }) => {
+          if (!list.contains(target as Node) || (target as Element).closest('a')) list.open = false;
+        },
+        { signal },
+      );
+      this.addEventListener('keydown', ({ key }) => {
+        if (key !== 'Escape' || !list.open) return;
+        list.open = false;
+        list.querySelector('summary')?.focus();
+      }, { signal });
+    }
+
+    disconnectedCallback() {
+      this.#left.abort();
+    }
+  }
+  customElements.define('page-contents', PageContents);
+</script>
+
+<style>
+  .bar {
+    --page-margin: var(--space-lg);
+    display: block;
+    position: sticky;
+    top: 0;
+    z-index: 2;
+    margin-inline: calc(-1 * var(--page-margin));
+    border-bottom: var(--rule);
+    background: var(--color-cream);
+  }
+
+  @media (max-width: 480px) {
+    .bar {
+      --page-margin: 1.25rem;
+    }
+  }
+
+  .bar summary {
+    display: flex;
+    align-items: center;
+    gap: 0.85rem;
+    height: var(--contents-bar);
+    padding-inline: var(--page-margin);
+    font-size: var(--text-sm);
+    cursor: pointer;
+    list-style: none;
+  }
+
+  .bar summary::-webkit-details-marker {
+    display: none;
+  }
+
+  .bar__button {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    gap: 0.5rem;
+    min-height: 2.75rem;
+    padding-inline: 1.1rem 0.9rem;
+    border: var(--rule);
+    border-radius: var(--radius-pill);
+    font-weight: 600;
+  }
+
+  .bar__button svg {
+    width: 1.1rem;
+    height: 1.1rem;
+    fill: none;
+    stroke: currentcolor;
+    stroke-width: 2.25;
+    stroke-linecap: round;
+  }
+
+  .bar details[open] svg {
+    transform: rotate(180deg);
+  }
+
+  .bar__current {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .bar__list {
+    position: absolute;
+    inset: 100% 0 auto;
+    max-height: 70vh;
+    padding: 0.5rem var(--page-margin) 1rem;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    border-bottom: var(--rule);
+    background: var(--color-cream);
+    box-shadow: var(--shadow-lg);
+  }
+
+  .side {
+    display: none;
+  }
+
+  @media (min-width: 1024px) {
+    .bar {
+      display: none;
+    }
+
+    .side {
+      display: block;
+      position: sticky;
+      top: 2rem;
+      align-self: start;
+      max-height: calc(100vh - 4rem);
+      overflow-y: auto;
+    }
+
+    .side h2 {
+      margin-bottom: 0.75rem;
+      font-family: var(--font-sans);
+      font-size: var(--text-base);
+      font-weight: 600;
+      letter-spacing: 0;
+    }
+  }
+</style>

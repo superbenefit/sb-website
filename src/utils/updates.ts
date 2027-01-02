@@ -44,6 +44,19 @@ export function authorNames(names: string[]): string | null {
   return names.length > 0 ? new Intl.ListFormat('en', { style: 'long', type: 'conjunction' }).format(names) : null;
 }
 
+/** The updates published before and after this one. */
+export function neighbours(updates: Update[], slug: string): { previous?: Update; next?: Update } {
+  const index = updates.findIndex((update) => update.slug === slug);
+  return index < 0 ? {} : { previous: updates[index + 1], next: updates[index - 1] };
+}
+
+/** Other updates, those with the most topics in common and the same cell first, and then the newest. */
+export function relatedUpdates(updates: Update[], to: Pick<Update, 'topics' | 'cell'>): Update[] {
+  const inCommon = ({ topics, cell }: Update) =>
+    topics.filter((topic) => to.topics.includes(topic)).length + (cell && cell === to.cell ? 1 : 0);
+  return updates.toSorted((a, b) => inCommon(b) - inCommon(a) || b.date.getTime() - a.date.getTime());
+}
+
 export function topicHref(topic: string): string {
   return `/updates/?topic=${encodeURIComponent(topic)}`;
 }
