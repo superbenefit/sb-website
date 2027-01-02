@@ -26,8 +26,8 @@ const cms = await Promise.all([getSiteSettings(), ...['header', 'footer-site', '
 const retryHref = `${Astro.url.pathname}${Astro.url.search}`;
 ---
 
-<BaseLayout title="Server Error — SuperBenefit" description="Something went wrong on our end. Please try again." canonical={null} closingBand={false} cache={false} cms={cms}>
-  <ErrorPage code={500} title="Something went wrong" message="We encountered an unexpected error. Please try again in a moment, or head back home.">
+<BaseLayout title="Something went wrong — SuperBenefit" description="This page could not be loaded. Please try again in a moment." canonical={null} closingBand={false} cache={false} cms={cms}>
+  <ErrorPage code={500} title="Something went wrong" message="This page could not be loaded. Please try again in a moment.">
     <Button href="/" arrow>Go home</Button>
     <Button href={retryHref} variant="line" data-astro-reload>Try again</Button>
   </ErrorPage>

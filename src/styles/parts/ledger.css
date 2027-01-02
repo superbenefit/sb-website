@@ -1,18 +1,15 @@
 /* "We provide / You provide" list: .ledger.
-   Copied unchanged from docs/relaunch/mockups/mockups.css (.ledger rules; the cell page and the Service section set their own spacing). Shared part:
+   From docs/relaunch/mockups/mockups.css. Spacing separates the rows; the home page's panels draw lines between them (home.css). Shared part:
    import it from the page or component that uses these classes. */
 
 .ledger  {
-    margin-top: var(--space-lg);
-    margin-bottom: var(--space-lg);
-    border-bottom: var(--rule);
+    display: grid;
+    gap: 1.25rem;
 }
 .ledger > div  {
     display: grid;
     grid-template-columns: 8.5rem minmax(0px, 1fr);
     gap: var(--space-md);
-    padding-block: 0.9rem;
-    border-top: var(--rule);
 }
 .ledger dt  {
     padding-top: 0.2em;

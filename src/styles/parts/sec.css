@@ -1,13 +1,10 @@
-/* Section, dark section and section head: .sec, .sec--alt, .sec--ink, .sec--sage, .sec--gold, .sec__head, .sec__note.
+/* Section, dark section and section head: .sec, .sec--ink, .sec--sage, .sec__head, .sec__note.
    Copied from docs/relaunch/mockups/mockups.css, with less padding (owner, issue #104 review: the mockup's 4rem / 6.5rem above and below, tightened to 3rem / 3.5rem above and 4rem / 5rem below) (.sec rules, in the stylesheet's order). Shared part:
    import it from the page or component that uses these classes. */
 
 .sec  {
     background: var(--color-cream);
     padding-block: var(--space-xl-half) var(--space-xl);
-}
-.sec--alt  {
-    background: var(--color-cream-light);
 }
 .sec__head  {
     display: flex;
@@ -34,9 +31,6 @@
 }
 .sec--sage  {
     background: var(--color-green-sage);
-}
-.sec--gold  {
-    background: var(--color-gold);
 }
 .sec__note  {
     max-width: 30ch;

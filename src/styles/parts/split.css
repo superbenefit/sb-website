@@ -8,7 +8,6 @@
 }
 
 .split h2 {
-  font-size: clamp(2rem, 1.4rem + 2.4vw, 3.25rem);
   margin-top: var(--space-md);
   max-width: 16ch;
 }

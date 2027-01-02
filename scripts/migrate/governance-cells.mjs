@@ -7,8 +7,8 @@
  *  1. Section types, from the seed: adds Grouped text, and gives Accelerator
  *     (`cell_showcase`) its second version.
  *  2. Text: the home page's two service panels and accelerator section, the
- *     Services and accelerator pages, and the edits to About, Updates, Contact
- *     and three cell stories.
+ *     Services, accelerator and About pages, and the edits to Updates, Contact
+ *     and the cell stories.
  *  3. Slugs: two cells take the slug of their cell file.
  *  4. Menus: the footer menus are the seed's.
  *  5. With --remove-fields: deletes the cell fields the site no longer reads,
@@ -206,10 +206,50 @@ Fill in one form with your cell’s details. Your cell then shows on the governa
 ];
 
 const ABOUT = [
-  ['Working with us', '### Working with us\n\nA team whose work aligns with SuperBenefit’s purpose can join as a cell through the [Peer to Peer Accelerator](/cells/). Other communities and organizations can work with us through our [services](/services/).'],
-  ['Projects', '### Cells\n\nEach cell runs its own projects. The [accelerator page](/cells/) lists the cells and explains how a team can join.'],
-  ['What we publish', '### What we publish\n\nThe [Knowledge Garden](https://knowledge.superbenefit.org/) has our articles, patterns and definitions about decentralized organizing, and the case studies of our Reimagining Power Project.\n\nTo talk about any of this, [get in touch](/contact/).'],
+  {
+    _type: 'text_section',
+    heading: 'Who we are',
+    body: text(`
+SuperBenefit is made up of self-directed teams called cells. Each cell runs its own projects, which share SuperBenefit’s purpose, and controls its own money and decisions.
+
+The cells share infrastructure and support each other’s work.`),
+    link_label: 'See how SuperBenefit is organized',
+    link_url: '/cells/',
+    background: 'Charcoal',
+  },
+  {
+    _type: 'grouped_text',
+    heading: 'What we do',
+    background: 'Cream',
+    body: text(`
+### Peer to Peer Accelerator
+
+We help self-directed teams start, grow and support each other. A team whose work aligns with SuperBenefit’s purpose can [join as a cell](/cells/).
+
+### Services
+
+We connect teams with training, and help plan and build projects with a social purpose. You don’t need to join SuperBenefit to [use a service](/services/).
+
+### Knowledge Garden
+
+The [Knowledge Garden](https://knowledge.superbenefit.org/) has our articles, patterns and definitions about decentralized organizing, and the case studies of our Reimagining Power Project.
+
+### Governance
+
+The [governance site](${GOVERNANCE}/) has our agreements, policies and proposals, and lists our members.`),
+  },
 ];
+
+/** The contact page's text beside the form. */
+const CONTACT = {
+  heading: 'What happens next',
+  body: text(`
+We reply within a few days.
+
+If you write about a service, we then talk with you about what you need, who can help and what it costs.
+
+If your team wants to join, tell us what it does and needs. The [accelerator page](/cells/) has the steps.`),
+};
 
 /** A page or cell's changes: `seo` and `slug` replace, `data` takes the entry's data and returns the fields to change. */
 const PAGES = {
@@ -219,6 +259,7 @@ const PAGES = {
       second_button_label: 'See the teams',
       layout: layout.map((block) => {
         if (block._type === 'cell_showcase') return { _type: 'cell_showcase', _version: 2, _key: block._key, ...HOME_ACCELERATOR };
+        if (block._type === 'latest_updates') return { ...block, empty_text: 'Articles and news will be listed here.' };
         if (block._type !== 'offer_panel') return block;
         return { ...block, ...HOME_PANELS[layout.filter(({ _type }) => _type === 'offer_panel').indexOf(block)] };
       }),
@@ -240,9 +281,10 @@ const PAGES = {
     }),
   },
   about: {
-    seo: { description: 'SuperBenefit is a worker self-directed nonprofit. Its member cells run their own projects, which share its purpose. Read how it is organized and how to work with it.' },
-    data: ({ layout }) => ({
-      layout: layout.map((block) => ({ ...block, body: ABOUT.reduce((body, [heading, markdown]) => replaceUnder(body, heading, markdown), block.body) })),
+    seo: { description: 'SuperBenefit is a worker self-directed nonprofit made up of teams called cells. Read who we are and what we do.' },
+    data: () => ({
+      intro: 'A worker self-directed nonprofit made up of teams called cells.',
+      layout: ABOUT.map((block, i) => ({ _version: 1, _key: `about${i}`, ...block })),
     }),
   },
   services: {
@@ -259,16 +301,21 @@ const PAGES = {
   },
   contact: {
     seo: { description: 'Write to SuperBenefit about a service or joining the Peer to Peer Accelerator. We reply within a few days.' },
-    data: () => ({ intro: 'Write about a service, joining as a cell or anything else.' }),
+    data: ({ layout }) => ({
+      eyebrow: null,
+      intro: 'Write about a service, joining as a cell or anything else.',
+      layout: layout.map((block) => (block._type === 'contact_form' ? { ...block, ...CONTACT } : block)),
+    }),
   },
 };
 
 const CELLS = {
-  'all-in-for-sport': { slug: 'aifs' },
+  'all-in-for-sport': { slug: 'aifs', data: ({ body }) => ({ body: curly(body) }) },
+  'dao-primitives': { data: ({ body }) => ({ body: curly(body) }) },
   'institute-for-community-sustainability': {
     slug: 'ics',
     data: ({ body }) => ({
-      body: replaceUnder(
+      body: curly(replaceUnder(
         body,
         'With SuperBenefit, January to July 2025',
         `### With SuperBenefit, January to July 2025
@@ -276,7 +323,7 @@ const CELLS = {
 As part of SuperBenefit's Reimagining Power Project, ICS set up a multisignature wallet and the ENS name theics.eth. The [case study](https://knowledge.superbenefit.org/docs/rpp/ics-experiment-case-study) is in the Knowledge Garden.
 
 To fix something, register at [londonrepaircafe.ca](https://londonrepaircafe.ca). To volunteer, host a Repair Café or fund the work, write to [info@communitysustainability.ca](mailto:info@communitysustainability.ca).`,
-      ),
+      )),
     }),
   },
   'social-lean-canvas': {
@@ -284,7 +331,7 @@ To fix something, register at [londonrepaircafe.ca](https://londonrepaircafe.ca)
       body: text(`
 ## What the Social Lean Canvas is
 
-The Social Lean Canvas splits a purpose-driven venture into parts that can be worked on separately and fitted together into one business model. It builds on Alexander Osterwalder's Business Model Canvas and Ash Maurya's Lean Canvas.
+The Social Lean Canvas splits a purpose-driven venture into parts that can be worked on separately and fitted together into one business model. It builds on Alexander Osterwalder’s Business Model Canvas and Ash Maurya’s Lean Canvas.
 
 It was created in 2013 by Rowan Yeoman, Dave Moskovitz and the Ākina Foundation. Its site says thousands of social entrepreneurs, universities, investors, accelerators and incubators have used it since.
 
@@ -306,6 +353,11 @@ Pacto is an app for teams and communities: encrypted chat rooms, with proposals,
     }),
   },
 };
+
+/** Rich text with the curly apostrophes the rest of the site has. */
+function curly(body) {
+  return (body ?? []).map((block) => (block.children ? { ...block, children: block.children.map((child) => ({ ...child, text: child.text?.replaceAll("'", '’') })) } : block));
+}
 
 /** Rich text with one heading, and what stands under it up to the next heading, replaced. */
 function replaceUnder(body, heading, markdown) {

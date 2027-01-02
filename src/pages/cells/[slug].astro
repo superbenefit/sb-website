@@ -1,9 +1,9 @@
 ---
 /**
- * Cell page, /cells/{slug}/: the compact red hero (logo, name, description),
- * the cover and story beside its website and members, then the cell's latest
- * updates. The layout is docs/relaunch/mockups/pages/project.html, with the
- * changes of 2027-01 (docs/relaunch/architecture.md, Cells).
+ * Cell page, /cells/{slug}/: the compact red hero (logo, name, description,
+ * and buttons to its website and members), the cover and story in a column as
+ * wide as an update's, then the cell's latest updates
+ * (docs/relaunch/architecture.md, Cells).
  *
  * The name, description, logo and website come from the governance server,
  * which decides whether the cell exists; the cover, story and updates from the
@@ -32,12 +32,12 @@ import { LiveEntryNotFoundError } from 'astro/content/runtime';
 import { decodeSlug, getEditMeta, getEmDashEntry, sanitizeHref } from 'emdash';
 import { fieldRef } from '../../utils/edit';
 import BaseLayout from '../../layouts/BaseLayout.astro';
+import Button from '../../components/Button.astro';
 import JsonLd from '../../components/JsonLd.astro';
 import PageHero from '../../components/PageHero.astro';
 import WaveDivider from '../../components/WaveDivider.astro';
 import CellLogo from '../../components/CellLogo.astro';
 import ImageSlot from '../../components/ImageSlot.astro';
-import Ledger from '../../components/Ledger.astro';
 import EntryList from '../../components/EntryList.astro';
 import type { EntryItem } from '../../components/EntryList.astro';
 import RichText from '../../components/rich-text/RichText.astro';
@@ -87,7 +87,7 @@ const ref = (field: string) => fieldRef(entry?.edit, field);
   description={cell.description ?? ''}
   seo={entry ?? undefined}
   collection="cells"
-  bandFrom={updates.length > 0 ? 'green' : 'cream'}
+  bandFrom={updates.length > 0 ? 'green' : hasStory ? 'cream' : 'red'}
   cache={!unreachable}
 >
   {/* schema.org Organization (https://schema.org/Organization), a member of
@@ -105,38 +105,36 @@ const ref = (field: string) => fieldRef(entry?.edit, field);
   />
   <PageHero title={cell.name} intro={cell.description} variant="red" compact refs={{ section: entry?.edit }}>
     <Fragment slot="meta">{cell.logo && <CellLogo cell={cell} priority />}</Fragment>
+    <Fragment slot="actions">
+      {cell.website && <Button href={sanitizeHref(cell.website)} arrow>Visit the website</Button>}
+      {cell.members && <Button href={cell.members} variant="line">See the members</Button>}
+    </Fragment>
   </PageHero>
-  <WaveDivider bg="red" fill="cream" />
-  <section class="sec">
-    <div class:list={['wrap', { pd: hasStory }]}>
-      {hasStory && (
-        <div>
-          {cover && (
-            <div class="pd__cover">
-              <ImageSlot image={cover} sizes="(min-width: 1200px) 736px, (min-width: 900px) 64vw, 100vw" priority editRef={ref('cover')} />
-            </div>
-          )}
-          <RichText value={body} editRef={ref('body')} />
+  {hasStory && (
+    <>
+      <WaveDivider bg="red" fill="cream" />
+      <section class="sec">
+        <div class="wrap">
+          <div class="story">
+            {cover && (
+              <div class="story__cover">
+                <ImageSlot image={cover} sizes="(min-width: 800px) 760px, 100vw" priority editRef={ref('cover')} />
+              </div>
+            )}
+            <RichText value={body} editRef={ref('body')} />
+          </div>
         </div>
-      )}
-      <aside class="pd__aside">
-        <Ledger
-          rows={[
-            { label: 'Website', link: cell.website ? { href: sanitizeHref(cell.website), label: 'Visit the website' } : null },
-            { label: 'Members', link: cell.members ? { href: cell.members, label: 'Governance site' } : null },
-          ]}
-        />
-      </aside>
-    </div>
-  </section>
+      </section>
+    </>
+  )}
   {updates.length > 0 && (
     <>
-      <WaveDivider bg="cream" fill="green" />
+      <WaveDivider bg={hasStory ? 'cream' : 'red'} fill="green" />
       <section class="sec sec--sage">
         <div class="wrap">
           <div class="sec__head">
             <h2 class="display">Updates from this cell</h2>
-            <a class="more" href="/updates/">All updates <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" /></svg></a>
+            <a class="more" href={`/updates/?cell=${cell.slug}`}>All updates <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" /></svg></a>
           </div>
           <EntryList entries={updates} />
         </div>
@@ -153,41 +151,28 @@ const ref = (field: string) => fieldRef(entry?.edit, field);
     color: inherit;
   }
 
-  /* Cell page layout: the `pd` rules in docs/relaunch/mockups/mockups.css. */
-  .pd {
-    display: grid;
-    gap: var(--space-xl-half);
+  /* The same column and cover as an update (pages/updates/[...slug].astro). */
+  .story {
+    max-width: 47.5rem;
+    margin-inline: auto;
   }
 
-  .pd__cover {
+  .story__cover {
     aspect-ratio: 16 / 9;
     border: var(--rule);
     border-radius: var(--radius-md);
     overflow: hidden;
-    margin-bottom: var(--space-lg);
+    margin-bottom: var(--space-xl-half);
   }
 
-  /* `contain: size` keeps a real cover's own height out of the frame's size,
-     so the frame's aspect-ratio alone sets its height, as with the
-     placeholder (https://developer.mozilla.org/en-US/docs/Web/CSS/contain). */
-  .pd__cover :global(.has-image) {
-    contain: size;
-  }
-
-  .pd__cover :global(.slot),
-  .pd :global(.prose .slot) {
+  .story__cover :global(.slot) {
     background: var(--color-cream-light);
   }
 
-  .pd__aside :global(.ledger) {
-    margin: 0px;
-  }
-
-  @media (min-width: 900px) {
-    .pd {
-      grid-template-columns: minmax(0px, 8fr) minmax(0px, 4fr);
-      gap: var(--space-xl);
-      align-items: start;
-    }
+  /* `contain: size` keeps a real cover's own height out of the frame's size,
+     so the frame's aspect-ratio alone sets its height
+     (https://developer.mozilla.org/en-US/docs/Web/CSS/contain). */
+  .story__cover :global(.has-image) {
+    contain: size;
   }
 </style>

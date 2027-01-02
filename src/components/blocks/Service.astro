@@ -111,18 +111,6 @@ const head = blockRefs(place.edit, 'layout', value._key);
     text-wrap: balance;
   }
 
-  .service :global(.ledger) {
-    display: grid;
-    gap: 1.25rem;
-    margin: 0;
-    border: 0;
-  }
-
-  .service :global(.ledger > div) {
-    padding: 0;
-    border: 0;
-  }
-
   /* Narrower, two columns would break most of the short lines. */
   @media (min-width: 1200px) {
     .service {
