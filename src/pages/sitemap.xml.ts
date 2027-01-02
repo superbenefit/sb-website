@@ -15,6 +15,7 @@
  * cached.
  */
 import type { APIRoute } from 'astro';
+import type { CacheHint } from 'emdash';
 import {
   SITEMAP_COLLECTIONS,
   escapeXml,
@@ -32,19 +33,20 @@ export const GET: APIRoute = async ({ url, cache }) => {
       '<?xml version="1.0" encoding="UTF-8"?>',
       '<sitemapindex xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">',
     ];
-    const hints = [settingsHint];
+    const hints: (CacheHint | false)[] = [settingsHint];
     for (const collection of Object.keys(SITEMAP_COLLECTIONS) as SitemapCollection[]) {
       const { pages, cacheHint } = await getSitemapPages(collection);
       hints.push(cacheHint);
       for (const { page, lastmod } of pages) {
         lines.push('  <sitemap>');
         lines.push(`    <loc>${escapeXml(`${siteUrl}/sitemap-${sitemapName(collection, page)}.xml`)}</loc>`);
-        lines.push(`    <lastmod>${escapeXml(lastmod)}</lastmod>`);
+        if (lastmod) lines.push(`    <lastmod>${escapeXml(lastmod)}</lastmod>`);
         lines.push('  </sitemap>');
       }
     }
     lines.push('</sitemapindex>');
-    if (cache?.enabled) for (const hint of hints) cache.set(hint);
+    // `false` last: a hint after it would turn the cache back on.
+    if (cache?.enabled) for (const hint of hints.sort((a, b) => Number(!a) - Number(!b))) cache.set(hint);
     return xmlResponse(lines.join('\n'));
   } catch (error) {
     console.error('[sitemap] index failed:', error);

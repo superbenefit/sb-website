@@ -8,6 +8,7 @@
  * entries without a cover or cell show.
  */
 import type { EditProxy, ImageValue } from 'emdash';
+import type { Cell } from '../utils/cells';
 import { fieldRef } from '../utils/edit';
 import ImageSlot from './ImageSlot.astro';
 import '../styles/parts/entries.css';
@@ -18,7 +19,7 @@ export interface EntryItem {
   date?: Date | null;
   excerpt?: string;
   cover?: ImageValue | null;
-  cell?: { title: string; href: string; edit?: EditProxy } | null;
+  cell?: Pick<Cell, 'name' | 'href'>;
   /** The update's category, shown before its date. */
   category?: { label: string; href: string } | null;
   /** The update's visual editing proxy (src/utils/edit.ts). */
@@ -47,7 +48,7 @@ const formatDate = (date: Date) =>
       <h3><a href={entry.href} {...fieldRef(entry.edit, 'title')}>{entry.title}</a></h3>
       {entry.excerpt && <p {...fieldRef(entry.edit, 'excerpt')}>{entry.excerpt}</p>}
       {entry.cell && (
-        <p class="entry__proj caps" {...entry.cell.edit}>Cell: <a href={entry.cell.href} {...fieldRef(entry.cell.edit, 'title')}>{entry.cell.title}</a></p>
+        <p class="entry__proj caps">Cell: <a href={entry.cell.href}>{entry.cell.name}</a></p>
       )}
       {entry.cover && (
         <div class="entry__cover">

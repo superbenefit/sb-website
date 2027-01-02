@@ -626,36 +626,8 @@
           "required": true
         },
         {
-          "slug": "summary",
-          "label": "Description",
-          "type": "text",
-          "required": true,
-          "validation": {
-            "minLength": 60,
-            "maxLength": 240
-          }
-        },
-        {
-          "slug": "cell_status",
-          "label": "Status",
-          "type": "select",
-          "required": true,
-          "validation": {
-            "options": [
-              "active",
-              "applicant",
-              "past"
-            ]
-          }
-        },
-        {
           "slug": "cover",
           "label": "Cover",
-          "type": "image"
-        },
-        {
-          "slug": "logo",
-          "label": "Logo",
           "type": "image"
         },
         {
@@ -664,50 +636,18 @@
           "type": "portableText"
         },
         {
-          "slug": "stakeholders",
-          "label": "Stakeholders",
-          "type": "string"
-        },
-        {
-          "slug": "location",
-          "label": "Location",
-          "type": "string"
-        },
-        {
-          "slug": "website",
-          "label": "Website",
-          "type": "url"
-        },
-        {
           "slug": "updates",
           "label": "Updates",
           "type": "reference",
           "validation": {
             "relation": "updates_cell"
           }
-        },
-        {
-          "slug": "featured",
-          "label": "Show on the home page",
-          "type": "boolean"
-        },
-        {
-          "slug": "order",
-          "label": "Position",
-          "type": "integer"
         }
       ],
       "description": "The cover, story and updates of each cell, at /cells/{slug}/. Which cells there are, and each one's name, description, logo and website, come from the governance server: an entry belongs to the cell with the same slug.",
       "icon": "rocket-launch",
       "sortOrder": 2,
-      "titleField": "title",
-      "admin": {
-        "listColumns": [
-          "cell_status",
-          "featured",
-          "order"
-        ]
-      }
+      "titleField": "title"
     },
     {
       "slug": "updates",

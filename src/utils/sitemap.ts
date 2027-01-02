@@ -29,6 +29,9 @@
  *   sitemap holds SITEMAP_PAGE_SIZE (500) published entries, read with
  *   `limit` and `offset`, and the index reads no single entries: it pages the
  *   collection list alone (findings.md, P2).
+ * - The cells are the ones on the governance server, so a cell with no entry
+ *   is listed, without a date, and an entry with no cell is not
+ *   (./cells.ts). While the server can't be reached, the sitemap isn't cached.
  * - The collections and their URLs are the site's routes, below. EmDash's
  *   collection flags (routable, SEO) and URL patterns have no public reader
  *   in 1.5.0, so a collection added in the admin is not listed until it is
@@ -37,6 +40,7 @@
 import { getEmDashCollection, getEmDashEntry, getSeoMeta, getSiteSettingsWithCacheHint } from 'emdash';
 import type { CacheHint } from 'emdash';
 import { env } from 'cloudflare:workers';
+import { getCells } from './cells';
 
 /**
  * The routable collections with SEO (seed/seed.json) and each entry's
@@ -104,7 +108,8 @@ export async function sitemapSiteUrl(requestUrl: URL): Promise<{ siteUrl: string
 export interface SitemapUrl {
   /** Canonical path, ending in `/`. */
   path: string;
-  lastmod: string;
+  /** When its entry last changed; a cell may have no entry. */
+  lastmod?: string;
   /** Absolute SEO image URL, or null. */
   image: string | null;
 }
@@ -112,12 +117,12 @@ export interface SitemapUrl {
 export interface SitemapPage {
   /** 1-based page number. */
   page: number;
-  /** Latest `updatedAt` of the page's entries that have a route. */
-  lastmod: string;
+  /** Latest `updatedAt` of the page's entries that have a route, if it has entries. */
+  lastmod?: string;
 }
 
-function lastmodOf(value: unknown): string {
-  return value instanceof Date ? value.toISOString() : String(value ?? '');
+function lastmodOf(value: unknown): string | undefined {
+  return value instanceof Date ? value.toISOString() : undefined;
 }
 
 /** The entry's canonical path, or null without a slug or a route. */
@@ -127,66 +132,95 @@ function pathOf(collection: SitemapCollection, entry: { data: { slug?: unknown }
   return SITEMAP_COLLECTIONS[collection](slug);
 }
 
+/** One address of the site, with the entry behind it. */
+interface Listed {
+  path: string;
+  /** Content ID; a cell may have no entry. */
+  id?: string;
+  lastmod?: string;
+}
+
+/**
+ * What a collection lists, in content ID order, or the cells by name: all of
+ * it, or one page. `cacheHint` is false when the result must not be cached.
+ * Throws when the query fails.
+ */
+async function getListed(
+  collection: SitemapCollection,
+  page?: number,
+): Promise<{ listed: (Listed | null)[]; cacheHint: CacheHint | false }> {
+  const offset = page ? (page - 1) * SITEMAP_PAGE_SIZE : 0;
+  if (collection === 'cells') {
+    const { cells, complete, cacheHint } = await getCells();
+    return {
+      listed: cells.slice(offset, page && offset + SITEMAP_PAGE_SIZE).map(({ slug, entry }) => ({
+        path: SITEMAP_COLLECTIONS.cells(slug),
+        id: entry?.data.id,
+        lastmod: lastmodOf(entry?.data.updatedAt),
+      })),
+      cacheHint: complete && cacheHint,
+    };
+  }
+  const { entries, cacheHint, error } = await getEmDashCollection(collection, {
+    orderBy: { id: 'asc' },
+    ...(page && { limit: SITEMAP_PAGE_SIZE, offset }),
+  });
+  if (error) throw error;
+  return {
+    listed: entries.map((entry) => {
+      const path = pathOf(collection, entry);
+      return path ? { path, id: entry.data.id, lastmod: lastmodOf(entry.data.updatedAt) } : null;
+    }),
+    cacheHint: cacheHint ?? {},
+  };
+}
+
 /**
  * The child sitemaps of one collection for the index, from the collection
  * list alone (one query, no single-entry reads): page n holds the published
- * entries n*500-499 to n*500 in content ID order, and is listed when one of
- * them has a route. The entries' SEO panel is not read here, so an entry
- * hidden from search engines still counts towards its page's `lastmod`, and
- * a page whose routed entries are all hidden is listed and answers 404
- * (findings.md, P2). Throws when the query fails.
+ * entries n*500-499 to n*500, and is listed when one of them has a route. The
+ * entries' SEO panel is not read here, so an entry hidden from search engines
+ * still counts towards its page's `lastmod`, and a page whose routed entries
+ * are all hidden is listed and answers 404 (findings.md, P2).
  */
 export async function getSitemapPages(
   collection: SitemapCollection,
-): Promise<{ pages: SitemapPage[]; cacheHint: CacheHint }> {
-  const { entries, cacheHint, error } = await getEmDashCollection(collection, { orderBy: { id: 'asc' } });
-  if (error) throw error;
+): Promise<{ pages: SitemapPage[]; cacheHint: CacheHint | false }> {
+  const { listed, cacheHint } = await getListed(collection);
   const pages: SitemapPage[] = [];
-  for (let start = 0, page = 1; start < entries.length; start += SITEMAP_PAGE_SIZE, page++) {
-    const routed = entries
-      .slice(start, start + SITEMAP_PAGE_SIZE)
-      .filter((entry) => pathOf(collection, entry) !== null);
+  for (let start = 0, page = 1; start < listed.length; start += SITEMAP_PAGE_SIZE, page++) {
+    const routed = listed.slice(start, start + SITEMAP_PAGE_SIZE).filter((item) => item !== null);
     if (routed.length === 0) continue;
-    const lastmod = routed
-      .map((entry) => lastmodOf(entry.data.updatedAt))
-      .reduce((latest, value) => (value > latest ? value : latest), '');
+    const lastmod = routed.flatMap((item) => item.lastmod ?? []).sort().at(-1);
     pages.push({ page, lastmod });
   }
-  return { pages, cacheHint: cacheHint ?? {} };
+  return { pages, cacheHint };
 }
 
 /**
  * The listed entries on one page of a collection (at most SITEMAP_PAGE_SIZE
- * single-entry reads), in content ID order, with the cache hint of the list
- * query. Throws when a query fails, so the route answers 500 rather than a
- * sitemap with entries missing.
+ * single-entry reads), with the cache hint of the list query. Throws when a
+ * query fails, so the route answers 500 rather than a sitemap with entries
+ * missing.
  */
 export async function getSitemapUrls(
   collection: SitemapCollection,
   page: number,
   siteUrl: string,
-): Promise<{ urls: SitemapUrl[]; cacheHint: CacheHint }> {
-  const { entries, cacheHint, error } = await getEmDashCollection(collection, {
-    orderBy: { id: 'asc' },
-    limit: SITEMAP_PAGE_SIZE,
-    offset: (page - 1) * SITEMAP_PAGE_SIZE,
-  });
-  if (error) throw error;
-
-  const routed = entries.filter((entry) => pathOf(collection, entry) !== null);
+): Promise<{ urls: SitemapUrl[]; cacheHint: CacheHint | false }> {
+  const { listed, cacheHint } = await getListed(collection, page);
   const checked = await Promise.all(
-    routed.map(async (listed): Promise<SitemapUrl | null> => {
-      const { entry, error: entryError } = await getEmDashEntry(collection, String(listed.data.id ?? listed.id));
-      if (entryError) throw entryError;
+    listed.map(async (item): Promise<SitemapUrl | null> => {
+      if (!item) return null;
+      if (!item.id) return { path: item.path, image: null };
+      const { entry, error } = await getEmDashEntry(collection, item.id);
+      if (error) throw error;
       if (!entry) return null;
-      const path = pathOf(collection, entry);
-      if (!path) return null;
       const meta = getSeoMeta(entry, { siteUrl });
-      if (meta.robots) return null;
-      return { path, lastmod: lastmodOf(entry.data.updatedAt), image: meta.ogImage };
+      return meta.robots ? null : { path: item.path, lastmod: lastmodOf(entry.data.updatedAt), image: meta.ogImage };
     }),
   );
-  return { urls: checked.filter((url): url is SitemapUrl => url !== null), cacheHint: cacheHint ?? {} };
+  return { urls: checked.filter((url) => url !== null), cacheHint };
 }
 
 export function escapeXml(value: string): string {

@@ -84,21 +84,15 @@ async function main() {
       data: {
         // Unmarked: the site shows the name from the governance server.
         title: `Cell ${slug}`,
-        summary: `Cell ${slug} summary, long enough for the sixty-character minimum ${p('summary')}`,
-        cell_status: 'active',
         cover: image(`Cover of ${slug}`),
         body: pt('b', `Cell ${slug} body ${p('body')}`),
-        stakeholders: `Stakeholders ${p('stakeholders')}`,
-        location: `Place ${p('location')}`,
-        website: 'https://example.org/',
-        featured: true,
         ...extra,
       },
     };
   };
 
   // Beta has no body: in edit mode its empty rich text field must still offer an editor.
-  const cells = [cell('alpha', { logo: image('Alpha logo'), order: 1 }), cell('beta', { order: 2, body: null })];
+  const cells = [cell('alpha'), cell('beta', { body: null })];
   const cellIds = {};
   for (const entry of cells) cellIds[entry.slug] = await upsert(call, 'cells', entry);
 

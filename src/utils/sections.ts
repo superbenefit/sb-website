@@ -65,7 +65,7 @@ export type SectionBlock = PageLayoutBlock;
 const GROUPED = new Set<SectionBlock['_type']>(['offer_panel', 'service']);
 
 /** Block types that show the cells (Place.cells). */
-const WITH_CELLS = new Set<SectionBlock['_type']>(['cell_showcase', 'cell_list']);
+const WITH_CELLS = new Set<SectionBlock['_type']>(['cell_showcase', 'cell_list', 'latest_updates']);
 
 /** The "Hero colour" field's options (seed/seed.json) and the hero each gives. */
 const HERO_COLOURS: Record<NonNullable<Page['hero_colour']>, Exclude<HeroVariant, 'home'>> = {

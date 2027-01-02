@@ -22,13 +22,13 @@ async function fill(call: Call) {
   const add = async (collection: string, slug: string, title: string, more = {}, references?: object) => {
     const fields = {
       pages: { heading: title },
-      cells: { summary: `${title}, a cell with a summary that is long enough to be accepted`, cell_status: 'active', cover, body },
+      cells: { body },
       updates: { excerpt: title, cover, body },
     }[collection];
     const saved = await call('POST', `/_emdash/api/content/${collection}`, { slug, data: { title, ...fields, ...more }, references });
     return `/_emdash/api/content/${collection}/${saved.item.id}`;
   };
-  // Alpha has an entry, Beta has none, and Gamma has only a draft.
+  // Alpha has an entry, Beta has none, and Gamma has only a draft. Delta's entry has no cell.
   governance.cells = ['alpha', 'beta', 'gamma'].map((slug) => ({ slug, state: 'set-up', name: `Cell ${slug}`, description: `About ${slug}` }));
   governance.cells.push({ slug: '0x1', state: 'detected', name: '0x1' });
   const publish = (entry: string) => call('POST', `${entry}/publish`, {});
@@ -44,6 +44,9 @@ async function fill(call: Call) {
   const cell = await add('cells', 'alpha', 'Alpha');
   await publish(cell);
   await add('cells', 'gamma', SECRET);
+  const unlisted = await add('cells', 'delta', SECRET);
+  await publish(unlisted);
+  hide('cells', 'delta', unlisted);
   const about = { cell: [cell.split('/').at(-1)] };
   await publish(await add('updates', 'news', 'News', {}, about));
 
@@ -100,7 +103,7 @@ test('the sitemap lists each published page at its own address, except the ones 
     [...(await (await get(path)).text()).matchAll(/<loc>https:\/\/superbenefit\.org(.*?)<\/loc>/g)].map(([, location]) => location).sort();
   assert.deepEqual(await locations('/sitemap.xml'), ['/sitemap-cells.xml', '/sitemap-pages.xml', '/sitemap-updates.xml']);
   assert.deepEqual(await locations('/sitemap-pages.xml'), ['/', '/about/', '/cells/', '/contact/', '/updates/']);
-  assert.deepEqual(await locations('/sitemap-cells.xml'), ['/cells/alpha/']);
+  assert.deepEqual(await locations('/sitemap-cells.xml'), ['/cells/alpha/', '/cells/beta/', '/cells/gamma/']);
   assert.deepEqual(await locations('/sitemap-updates.xml'), ['/updates/changed/', '/updates/news/']);
   assert.match(await (await get('/quiet/')).text(), /<meta name="robots" content="noindex/);
 });

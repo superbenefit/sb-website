@@ -303,35 +303,6 @@ h4 { font-size: var(--text-lg); }
   border-color: var(--color-cream);
 }
 
-/* Status badge: .status with .status--active, .status--pending or .status--past */
-.status {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.5em;
-  white-space: nowrap;
-}
-
-.status i {
-  width: 0.75rem;
-  height: 0.75rem;
-  border: 2px solid var(--color-charcoal);
-  flex: 0 0 auto;
-}
-
-.status--active i {
-  border-radius: 50%;
-  background: var(--color-green-sage);
-}
-
-.status--pending i {
-  border-radius: 50%;
-  border-style: dashed;
-}
-
-.status--past i {
-  background: var(--color-charcoal);
-}
-
 /* ===== PROSE: rich text (src/components/rich-text/RichText.astro) =====
    The `prose` rules from docs/relaunch/mockups/mockups.css, as they are.
    The rules after "EmDash markup" fit the HTML EmDash's own components write

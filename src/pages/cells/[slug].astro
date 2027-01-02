@@ -98,6 +98,7 @@ const ref = (field: string) => fieldRef(entry?.edit, field);
       name: cell.name,
       description: cell.description,
       url: `${site.url}${cell.href}`,
+      logo: cell.logo,
       sameAs: cell.website,
       memberOf: { '@type': 'Organization', name: site.name, url: site.url },
     })}
