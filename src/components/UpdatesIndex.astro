@@ -172,7 +172,7 @@ const older = page < totalPages ? pageHref(page + 1) : null;
   /* Search, filter and sort: not in the mockups (owner, 2026-11-23). Built
      from the mockups' parts: `caps` labels, the contact form's field look
      (cream-light, `--rule` border, `--radius-sm`) and `btn`. Search on the
-     left, the filter and sort on the right; stacked under 760 px. */
+     left, the filter and sort on the right; stacked under 960 px. */
   /* The tools sit close under the hero's wave and stay quiet: thin borders,
      no fill, small type (owner, 2026-11-23). */
   .sec--feed {
@@ -221,11 +221,11 @@ const older = page < totalPages ? pageHref(page + 1) : null;
     min-width: 0;
   }
   .tools select {
-    flex: 1;
-    min-width: 9rem;
+    width: 100%;
   }
+  /* As wide as a choice needs: what doesn't fit beside it goes to the next line. */
   .tools__field {
-    flex: 1;
+    flex: 1 1 9rem;
   }
   .tools .btn {
     flex: none;
@@ -245,7 +245,7 @@ const older = page < totalPages ? pageHref(page + 1) : null;
     text-decoration-color: var(--color-orange);
     text-underline-offset: 0.25em;
   }
-  @media (min-width: 760px) {
+  @media (min-width: 960px) {
     .tools {
       grid-template-columns: minmax(0, 1fr) auto;
       align-items: end;
