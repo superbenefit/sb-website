@@ -18,15 +18,18 @@
  *     code that needs it is live there, after a backup (a D1 Time Travel
  *     bookmark), and add the covers after it. It also deletes the "Closing
  *     band" widget area, which the pages' Closing fields replace.
+ *  6. With --covers: uploads the pictures in scripts/migrate/covers/, each
+ *     named for its cell, and makes them the cells' covers. Run it after
+ *     --remove-fields, or with it.
  *
  * Prints every change; changes nothing without --apply. Running it again does
  * only what is left. An unpublished draft of a page it changes is replaced.
  *
- *   node scripts/migrate/governance-cells.mjs [URL] [--apply] [--remove-fields]
+ *   node scripts/migrate/governance-cells.mjs [URL] [--apply] [--remove-fields] [--covers]
  *
  * It signs in as scripts/lib/emdash-api.mjs describes.
  */
-import { readFile } from 'node:fs/promises';
+import { readdir, readFile } from 'node:fs/promises';
 import { markdownToPortableText, portableTextToMarkdown } from 'emdash/client';
 import { connect } from '../lib/emdash-api.mjs';
 
@@ -386,6 +389,7 @@ if (args.includes('--remove-fields')) {
   await removeFields();
   await removeClosingArea();
 }
+if (args.includes('--covers')) await addCovers();
 console.log('\nDone.');
 
 async function moveSchema() {
@@ -488,6 +492,29 @@ async function removeFields() {
     await call('DELETE', `${path}/cover`);
     await call('POST', path, { slug, label, type });
     await call('POST', `${path}/reorder`, { fieldSlugs: order });
+  }
+}
+
+async function addCovers() {
+  const folder = new URL('covers/', import.meta.url);
+  const entries = (await call('GET', '/_emdash/api/content/cells?limit=100')).items;
+  for (const filename of await readdir(folder)) {
+    const [slug, extension] = filename.split('.');
+    const listed = entries.find((entry) => entry.slug === slug || CELLS[entry.slug]?.slug === slug);
+    if (!listed) {
+      console.log(`cells/${slug}: not in the database, cover skipped`);
+      continue;
+    }
+    const path = `/_emdash/api/content/cells/${listed.id}`;
+    const { item, _rev } = await call('GET', path);
+    if (item.data.cover?.filename === filename) continue;
+    say(`cells/${slug}: cover ${filename}`);
+    if (!APPLY) continue;
+    const form = new FormData();
+    form.append('file', new Blob([await readFile(new URL(filename, folder))], { type: `image/${extension === 'jpg' ? 'jpeg' : extension}` }), filename);
+    const { id, width, height, mimeType, storageKey } = (await call('POST', '/_emdash/api/media', form)).item;
+    await call('PUT', path, { data: { ...item.data, cover: { id, provider: 'local', filename, alt: '', width, height, mimeType, meta: { storageKey } } }, _rev });
+    if (item.status === 'published') await call('POST', `${path}/publish`, {});
   }
 }
 
