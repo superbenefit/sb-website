@@ -34,9 +34,13 @@ import { access, d1, r2 } from '@emdash-cms/cloudflare';
 // because they pass cache={false} to the layout; responses with no hints at
 // all (/_emdash/*, /robots.txt) get no-store from the adapter. `astro dev`
 // never caches.
+//
+// An hour, because every one of these routes can show the cells, and EmDash
+// purges nothing when a cell changes on the governance server
+// (src/loaders/governance-cells.ts).
+const HOUR = 3_600;
 const DAY = 86_400;
-const WEEK = 604_800;
-const rule = (tags) => ({ maxAge: DAY, swr: WEEK, tags });
+const rule = (tags) => ({ maxAge: HOUR, swr: DAY, tags });
 
 export default defineConfig({
   site: 'https://superbenefit.org',

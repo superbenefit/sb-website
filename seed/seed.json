@@ -130,11 +130,11 @@
     },
     {
       "slug": "cell_showcase",
-      "label": "Cells",
-      "description": "What cells are and how they work, with a moving row of the logos of the cells marked \"Show on the home page\".",
+      "label": "Accelerator",
+      "description": "The Peer to Peer Accelerator on the home page: what a team receives and contributes, then the name of each cell, read from the governance server.",
       "icon": "star",
       "category": "Page sections",
-      "currentVersion": 1,
+      "currentVersion": 2,
       "versions": [
         {
           "version": 1,
@@ -180,13 +180,83 @@
               "type": "string"
             }
           ]
+        },
+        {
+          "version": 2,
+          "fields": [
+            {
+              "slug": "heading",
+              "label": "Heading",
+              "type": "string"
+            },
+            {
+              "slug": "intro",
+              "label": "Introduction",
+              "type": "text"
+            },
+            {
+              "slug": "button_label",
+              "label": "Button text",
+              "type": "string"
+            },
+            {
+              "slug": "button_url",
+              "label": "Button link",
+              "type": "string"
+            },
+            {
+              "slug": "receives_heading",
+              "label": "Heading of the first list",
+              "type": "string"
+            },
+            {
+              "slug": "receives",
+              "label": "First list",
+              "type": "repeater",
+              "validation": {
+                "subFields": [
+                  {
+                    "slug": "item",
+                    "label": "Item",
+                    "type": "string",
+                    "required": true
+                  }
+                ]
+              }
+            },
+            {
+              "slug": "contributes_heading",
+              "label": "Heading of the second list",
+              "type": "string"
+            },
+            {
+              "slug": "contributes",
+              "label": "Second list",
+              "type": "repeater",
+              "validation": {
+                "subFields": [
+                  {
+                    "slug": "item",
+                    "label": "Item",
+                    "type": "string",
+                    "required": true
+                  }
+                ]
+              }
+            },
+            {
+              "slug": "names_heading",
+              "label": "Heading above the names of the cells",
+              "type": "string"
+            }
+          ]
         }
       ]
     },
     {
       "slug": "cell_list",
       "label": "All cells",
-      "description": "Every published cell as a card, in its position.",
+      "description": "Every cell, by name, with its logo, description and cover. The cells come from the governance server.",
       "icon": "users-three",
       "category": "Page sections",
       "currentVersion": 1,
@@ -243,6 +313,53 @@
               "slug": "empty_text",
               "label": "Text when there are no updates",
               "type": "text"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "slug": "grouped_text",
+      "label": "Grouped text",
+      "description": "A heading, then text in groups. Each heading inside the text starts a new group. Groups sit in columns, or are numbered as steps.",
+      "icon": "columns",
+      "category": "Page sections",
+      "currentVersion": 1,
+      "versions": [
+        {
+          "version": 1,
+          "fields": [
+            {
+              "slug": "heading",
+              "label": "Heading",
+              "type": "string"
+            },
+            {
+              "slug": "body",
+              "label": "Text in groups",
+              "type": "portableText"
+            },
+            {
+              "slug": "numbered",
+              "label": "Number the groups as steps",
+              "type": "boolean"
+            },
+            {
+              "slug": "note",
+              "label": "Text under the groups",
+              "type": "portableText"
+            },
+            {
+              "slug": "background",
+              "label": "Background",
+              "type": "select",
+              "defaultValue": "Cream",
+              "validation": {
+                "options": [
+                  "Cream",
+                  "Charcoal"
+                ]
+              }
             }
           ]
         }
@@ -476,6 +593,7 @@
               "cell_showcase",
               "cell_list",
               "latest_updates",
+              "grouped_text",
               "item_list",
               "service",
               "contact_form"
@@ -533,8 +651,7 @@
         {
           "slug": "cover",
           "label": "Cover",
-          "type": "image",
-          "required": true
+          "type": "image"
         },
         {
           "slug": "logo",
@@ -580,7 +697,7 @@
           "type": "integer"
         }
       ],
-      "description": "SuperBenefit's members. Each cell has its own page under /cells/; the All cells and Featured cells sections list them.",
+      "description": "The cover, story and updates of each cell, at /cells/{slug}/. Which cells there are, and each one's name, description, logo and website, come from the governance server: an entry belongs to the cell with the same slug.",
       "icon": "rocket-launch",
       "sortOrder": 2,
       "titleField": "title",

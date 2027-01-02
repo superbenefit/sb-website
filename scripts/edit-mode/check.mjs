@@ -63,7 +63,7 @@ async function main() {
   }
 
   const browser = await chromium.launch(process.env.CHROMIUM_PATH ? { executablePath: process.env.CHROMIUM_PATH } : {});
-  // Reduced motion: the cells marquee stands still, so the hit test can aim at it.
+  // Reduced motion: nothing moves while the hit test aims at it.
   const context = await browser.newContext({ reducedMotion: 'reduce' });
   const { hostname } = new URL(BASE);
   await context.addCookies([

@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { glob, readFile } from 'node:fs/promises';
 import { after, before, test } from 'node:test';
 import { setTimeout } from 'node:timers/promises';
-import { HUMAN, startSite } from './site.ts';
+import { HUMAN, governance, startSite } from './site.ts';
 import type { Call } from './site.ts';
 
 let site: Awaited<ReturnType<typeof startSite>>;
@@ -28,17 +28,22 @@ async function fill(call: Call) {
     const saved = await call('POST', `/_emdash/api/content/${collection}`, { slug, data: { title, ...fields, ...more }, references });
     return `/_emdash/api/content/${collection}/${saved.item.id}`;
   };
+  // Alpha has an entry, Beta has none, and Gamma has only a draft.
+  governance.cells = ['alpha', 'beta', 'gamma'].map((slug) => ({ slug, state: 'set-up', name: `Cell ${slug}`, description: `About ${slug}` }));
+  governance.cells.push({ slug: '0x1', state: 'detected', name: '0x1' });
   const publish = (entry: string) => call('POST', `${entry}/publish`, {});
   const hide = (collection: string, slug: string, entry: string) => {
     const prefix = collection === 'pages' ? '' : `/${collection}`;
     unseen.push(`${prefix}/${slug}/`, `${prefix}/${entry.split('/').at(-1)}/`);
   };
 
-  for (const slug of ['home', 'about', 'cells', 'updates']) await publish(await add('pages', slug, slug));
+  for (const slug of ['home', 'about', 'updates']) await publish(await add('pages', slug, slug));
+  await publish(await add('pages', 'cells', 'cells', { layout: [{ _type: 'cell_list', _version: 1, _key: 'list' }] }));
   const contact = await add('pages', 'contact', 'Contact', { layout: [{ _type: 'contact_form', _version: 1, _key: 'form' }] });
   await publish(contact);
   const cell = await add('cells', 'alpha', 'Alpha');
   await publish(cell);
+  await add('cells', 'gamma', SECRET);
   const about = { cell: [cell.split('/').at(-1)] };
   await publish(await add('updates', 'news', 'News', {}, about));
 
@@ -75,7 +80,7 @@ after(() => site?.stop());
 
 const get = (path: string) => fetch(site.origin + path, { redirect: 'manual' });
 
-const PUBLIC = ['/', '/about/', '/cells/', '/contact/', '/quiet/', '/cells/alpha/', '/updates/', '/updates/news/', '/updates/changed/', '/updates/?cell=alpha'];
+const PUBLIC = ['/', '/about/', '/cells/', '/contact/', '/quiet/', '/cells/alpha/', '/cells/beta/', '/cells/gamma/', '/updates/', '/updates/news/', '/updates/changed/', '/updates/?cell=alpha'];
 
 test('visitors see published entries only', async () => {
   for (const path of [...PUBLIC, '/updates/?q=visitors', '/sitemap.xml', '/sitemap-pages.xml', '/sitemap-cells.xml', '/sitemap-updates.xml']) {
@@ -127,6 +132,20 @@ test('a stored page has a lifetime and is cleared when its content changes; a se
     assert.match(headers.get('cache-tag') ?? '', /(^|,)(pages|cells|updates)(,|$)/, path);
   }
   for (const path of ['/updates/?q=news', '/nope/']) assert.equal((await cached(path)).get('cloudflare-cdn-cache-control'), 'no-store', path);
+});
+
+test('without the governance server, visitors see the published cells, and the pages are not stored', async () => {
+  governance.down = true;
+  try {
+    for (const path of ['/cells/', '/cells/alpha/']) {
+      const response = await get(path);
+      assert.deepEqual([response.status, response.headers.get('cloudflare-cdn-cache-control')], [200, 'no-store'], path);
+      assert.match(await response.text(), /Alpha/, path);
+    }
+    assert.equal((await get('/cells/beta/')).status, 500);
+  } finally {
+    governance.down = false;
+  }
 });
 
 let visitor = 0;

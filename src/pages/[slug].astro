@@ -29,7 +29,7 @@ const page = slug ? await getPageSections(slug, { fallback: slug }) : null;
 if (!page?.entry) {
   return Astro.rewrite('/404');
 }
-if (Astro.cache?.enabled && page.cacheHint) Astro.cache.set(page.cacheHint);
+if (Astro.cache?.enabled) for (const hint of page.cacheHints) Astro.cache.set(hint);
 const button = page.hero.button_label && page.hero.button_url ? page.hero : undefined;
 const hasContactForm = page.sections.some((section) => section._type === 'contact_form');
 ---
@@ -44,6 +44,7 @@ const hasContactForm = page.sections.some((section) => section._type === 'contac
   bandLabelRef={button?.ref('button_label')}
   bandHref={button?.button_url ?? undefined}
   bandLead={hasContactForm ? 'band' : undefined}
+  cache={page.cache}
   preconnect={hasContactForm ? ['https://challenges.cloudflare.com'] : undefined}
 >
   <PageSections page={page} />

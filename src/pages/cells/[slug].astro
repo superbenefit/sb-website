@@ -1,18 +1,21 @@
 ---
 /**
- * Cell page, /cells/{slug}/, built to docs/relaunch/mockups/pages/project.html:
- * the compact red hero (logo, status, place, name, summary), the cover and
- * body beside the stakeholders and website, then the cell's latest updates.
- * Cells are SuperBenefit's members; the cells page (/cells/, a `pages` entry)
- * lists them.
+ * Cell page, /cells/{slug}/: the compact red hero (logo, name, description),
+ * the cover and story beside its website and members, then the cell's latest
+ * updates. The layout is docs/relaunch/mockups/pages/project.html, with the
+ * changes of 2027-01 (docs/relaunch/architecture.md, Cells).
  *
- * Content comes from EmDash (docs/relaunch/architecture.md, Rendering per
- * route). The cell is read with getEmDashEntry(), so its draft preview
- * link shows the draft (https://docs.emdashcms.com/guides/preview/); an
- * unknown slug renders the 404 page. Every read passes its cache hint to
- * Astro.cache.set() (https://docs.emdashcms.com/deployment/route-caching/;
- * the route rule is `/cells/[slug]` in astro.config.mjs, tagged
- * `cells` and `updates`).
+ * The name, description, logo and website come from the governance server,
+ * which decides whether the cell exists; the cover, story and updates from the
+ * EmDash entry with the same slug, which a cell may not have yet
+ * (src/utils/cells.ts). An unknown slug renders the 404 page. When the server
+ * can't be reached, the entry stands in and the page isn't cached; with no
+ * entry either, there is nothing to show and the visitor gets the error page.
+ *
+ * The entry is read with getEmDashEntry(), so its draft preview link shows
+ * the draft (https://docs.emdashcms.com/guides/preview/), also before the
+ * cell has a file. Its cache hint goes to Astro.cache.set(); the route rule is
+ * `/cells/[slug]` in astro.config.mjs.
  *
  * Related updates: an update names its cell in its `cell` reference field,
  * and the cell's `updates` field is the other end of that relation
@@ -22,40 +25,47 @@
  * The linking side carries no order, so the page sorts them newest first and
  * keeps three. An editor sees and changes the same list on the cell.
  *
- * Missing content: the logo, place, cover, body, stakeholders and website
- * are left out when empty, and the facts column when both stakeholders and
- * website are; the updates section is left out when no update names the cell
- * (the mockups show neither case).
+ * Whatever a cell lacks is left out, with the section or column it fills.
  */
-import { decodeSlug, getEmDashEntry } from 'emdash';
+import { getLiveEntry } from 'astro:content';
+import { LiveEntryNotFoundError } from 'astro/content/runtime';
+import { decodeSlug, getEditMeta, getEmDashEntry, sanitizeHref } from 'emdash';
 import { fieldRef } from '../../utils/edit';
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import JsonLd from '../../components/JsonLd.astro';
 import PageHero from '../../components/PageHero.astro';
 import WaveDivider from '../../components/WaveDivider.astro';
-import StatusBadge from '../../components/StatusBadge.astro';
+import CellLogo from '../../components/CellLogo.astro';
 import ImageSlot from '../../components/ImageSlot.astro';
 import Ledger from '../../components/Ledger.astro';
 import EntryList from '../../components/EntryList.astro';
 import type { EntryItem } from '../../components/EntryList.astro';
 import RichText from '../../components/rich-text/RichText.astro';
+import { toCell } from '../../utils/cells';
 import '../../styles/parts/sec.css';
 import '../../styles/parts/more.css';
 
 /** How many updates the section shows: one row of the mockup's grid. */
 const UPDATES_SHOWN = 3;
 const slug = decodeSlug(Astro.params.slug);
-const { entry: cell, cacheHint, error } = slug
-  ? await getEmDashEntry('cells', slug, { references: { updates: { limit: 100 } } })
-  : { entry: null, cacheHint: undefined, error: undefined };
+if (!slug) return Astro.rewrite('/404');
+const [governance, { entry, cacheHint, error, isPreview }] = await Promise.all([
+  getLiveEntry('governanceCells', slug),
+  getEmDashEntry('cells', slug, { references: { updates: { limit: 100 } } }),
+]);
 if (error) throw error;
-if (!cell) {
-  return Astro.rewrite('/404');
+const unlisted = LiveEntryNotFoundError.is(governance.error);
+const unreachable = Boolean(governance.error) && !unlisted;
+if (unreachable) {
+  console.error('[cells]', governance.error);
+  if (!entry) throw governance.error;
 }
-if (Astro.cache?.enabled && cacheHint) Astro.cache.set(cacheHint);
+if (unlisted && !(entry && isPreview)) return Astro.rewrite('/404');
+const cell = entry ? toCell(governance.entry?.data ?? null, entry) : toCell(governance.entry!.data, null);
+if (Astro.cache?.enabled && !unreachable) Astro.cache.set(cacheHint);
 
 const stamp = (date: Date | null | undefined) => date?.getTime() ?? 0;
-const updates: EntryItem[] = [...(cell.references?.updates.entries ?? [])]
+const updates: EntryItem[] = [...(entry?.references?.updates.entries ?? [])]
   .sort((a, b) => stamp(b.data.publishedAt ?? b.data.createdAt) - stamp(a.data.publishedAt ?? a.data.createdAt))
   .slice(0, UPDATES_SHOWN)
   .map(({ id, data, edit }) => ({
@@ -67,53 +77,55 @@ const updates: EntryItem[] = [...(cell.references?.updates.entries ?? [])]
     edit,
   }));
 
-const { title, summary, cell_status, location, logo, cover, body, stakeholders, website } = cell.data;
-const hasFacts = Boolean(stakeholders || website);
-const ref = (field: string) => fieldRef(cell.edit, field);
+const { cover, body } = entry?.data ?? {};
+const hasStory = Boolean(cover || body?.length || getEditMeta(body));
+const ref = (field: string) => fieldRef(entry?.edit, field);
 ---
 
-<BaseLayout title={title} description={summary} seo={cell} collection="cells" bandFrom={updates.length > 0 ? 'green' : 'cream'}>
+<BaseLayout
+  title={cell.name}
+  description={cell.description ?? ''}
+  seo={entry ?? undefined}
+  collection="cells"
+  bandFrom={updates.length > 0 ? 'green' : 'cream'}
+  cache={!unreachable}
+>
   {/* schema.org Organization (https://schema.org/Organization), a member of
-      SuperBenefit (memberOf): the fields an editor fills on the cell. */}
+      SuperBenefit (memberOf). */}
   <JsonLd
     build={(site) => ({
       '@type': 'Organization',
-      name: title,
-      description: summary,
-      url: `${site.url}${Astro.url.pathname}`,
-      sameAs: website,
-      location: location ? { '@type': 'Place', name: location } : undefined,
+      name: cell.name,
+      description: cell.description,
+      url: `${site.url}${cell.href}`,
+      sameAs: cell.website,
       memberOf: { '@type': 'Organization', name: site.name, url: site.url },
     })}
   />
-  <PageHero title={title} intro={summary} variant="red" compact refs={{ title: ref('title'), intro: ref('summary'), section: cell.edit }}>
-    <Fragment slot="meta">
-      {logo && <ImageSlot image={logo} kind="logo" sizes="72px" priority editRef={ref('logo')} />}
-      <StatusBadge status={cell_status} />
-      {location && <span class="caps" {...ref('location')}>{location}</span>}
-    </Fragment>
+  <PageHero title={cell.name} intro={cell.description} variant="red" compact refs={{ section: entry?.edit }}>
+    <Fragment slot="meta">{cell.logo && <CellLogo cell={cell} priority />}</Fragment>
   </PageHero>
   <WaveDivider bg="red" fill="cream" />
   <section class="sec">
-    <div class="wrap pd">
-      <div>
-        {cover && (
-          <div class="pd__cover">
-            <ImageSlot image={cover} sizes="(min-width: 1200px) 736px, (min-width: 900px) 64vw, 100vw" priority editRef={ref('cover')} />
-          </div>
-        )}
-        <RichText value={body} editRef={ref('body')} />
-      </div>
-      {hasFacts && (
-        <aside class="pd__aside">
-          <Ledger
-            rows={[
-              { label: 'Stakeholders', text: stakeholders ?? '', ref: ref('stakeholders') },
-              { label: 'Website', link: website ? { href: website, label: 'Visit the website' } : null, ref: ref('website') },
-            ]}
-          />
-        </aside>
+    <div class:list={['wrap', { pd: hasStory }]}>
+      {hasStory && (
+        <div>
+          {cover && (
+            <div class="pd__cover">
+              <ImageSlot image={cover} sizes="(min-width: 1200px) 736px, (min-width: 900px) 64vw, 100vw" priority editRef={ref('cover')} />
+            </div>
+          )}
+          <RichText value={body} editRef={ref('body')} />
+        </div>
       )}
+      <aside class="pd__aside">
+        <Ledger
+          rows={[
+            { label: 'Website', link: cell.website ? { href: sanitizeHref(cell.website), label: 'Visit the website' } : null },
+            { label: 'Members', link: cell.members ? { href: cell.members, label: 'Governance site' } : null },
+          ]}
+        />
+      </aside>
     </div>
   </section>
   {updates.length > 0 && (
@@ -168,10 +180,6 @@ const ref = (field: string) => fieldRef(cell.edit, field);
 
   .pd__aside :global(.ledger) {
     margin: 0px;
-  }
-
-  .pd__aside :global(.ledger > div) {
-    grid-template-columns: 6.5rem minmax(0px, 1fr);
   }
 
   @media (min-width: 900px) {

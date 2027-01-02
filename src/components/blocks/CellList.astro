@@ -1,21 +1,16 @@
 ---
 /**
- * All cells: every published cell as a card, ordered by its Position field
- * and then by name, built to the grid in docs/relaunch/mockups/pages/projects.html
- * (the cards are src/components/CellCard.astro). An optional heading and
- * note sit above the grid. With no cells, a dashed `empty` box (mockups.css,
- * the shared src/styles/parts/empty.css) says so; the mockups show no empty
- * state.
- *
- * Its cache hint makes a publish in `cells` purge the page this section is
- * on (https://docs.emdashcms.com/deployment/route-caching/).
+ * All cells: one list, by name. Each entry is a link to the cell's page with
+ * its logo, name and description, and on wider screens its cover. The cells
+ * come from the governance server (src/utils/cells.ts). With none, a dashed
+ * `empty` box says so.
  */
-import { getEmDashCollection } from 'emdash';
 import type { BlockComponentProps } from 'emdash/ui';
 import type { PageLayoutCellListBlock } from '../../../emdash-env';
 import type { Placed } from '../../utils/sections';
-import { blockRefs } from '../../utils/edit';
-import CellCard from '../CellCard.astro';
+import { blockRefs, fieldRef } from '../../utils/edit';
+import CellLogo from '../CellLogo.astro';
+import ImageSlot from '../ImageSlot.astro';
 import SectionDivider from './SectionDivider.astro';
 import '../../styles/parts/sec.css';
 import '../../styles/parts/empty.css';
@@ -23,14 +18,8 @@ import '../../styles/parts/empty.css';
 type Props = BlockComponentProps<PageLayoutCellListBlock>;
 const { value } = Astro.props;
 const place = (value as Placed<PageLayoutCellListBlock>).__place;
-const { entries, cacheHint, error } = await getEmDashCollection('cells');
-if (error) throw error;
-if (Astro.cache?.enabled && cacheHint) Astro.cache.set(cacheHint);
-const cells = [...entries].sort(
-  (a, b) =>
-    (a.data.order ?? Number.POSITIVE_INFINITY) - (b.data.order ?? Number.POSITIVE_INFINITY) ||
-    a.data.title.localeCompare(b.data.title),
-);
+const cells = place.cells?.cells ?? [];
+const Name = value.heading ? 'h3' : 'h2';
 const ref = blockRefs(place.edit, 'layout', value._key);
 ---
 
@@ -44,15 +33,122 @@ const ref = blockRefs(place.edit, 'layout', value._key);
       </div>
     )}
     {cells.length > 0 ? (
-      <ul class="pgrid">
+      <ul>
         {cells.map((cell) => (
-          <li><CellCard cell={cell} as={value.heading ? 'h3' : 'h2'} /></li>
+          <li class="cell" {...cell.entry?.edit}>
+            <CellLogo cell={cell} />
+            <div>
+              <Name class="cell__name"><a href={cell.href}>{cell.name}</a></Name>
+              {cell.description && <p>{cell.description}</p>}
+            </div>
+            {cell.entry?.data.cover && (
+              <div class="cell__cover">
+                <ImageSlot image={cell.entry.data.cover} sizes="144px" editRef={fieldRef(cell.entry.edit, 'cover')} />
+              </div>
+            )}
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" /></svg>
+          </li>
         ))}
       </ul>
     ) : (
       <div class="empty">
-        <p>No cells are published yet.</p>
+        <p>No cells are listed yet.</p>
       </div>
     )}
   </div>
 </section>
+
+<style>
+  .cell {
+    position: relative;
+    display: grid;
+    grid-template-columns: 5.75rem minmax(0, 1fr) 1.5rem;
+    column-gap: var(--space-md);
+    align-items: center;
+    padding-block: 0.9rem;
+  }
+
+  .cell__name {
+    font-size: 1.3125rem;
+    line-height: 1.18;
+    letter-spacing: -0.01em;
+  }
+
+  /* The name's link covers the whole entry. */
+  .cell__name a::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+  }
+
+  .cell:hover .cell__name a {
+    text-decoration: underline 2px var(--color-orange);
+    text-underline-offset: 0.2em;
+  }
+
+  .cell:focus-within {
+    outline: 3px solid var(--color-charcoal);
+    outline-offset: 3px;
+  }
+
+  .cell a:focus-visible {
+    outline: none;
+  }
+
+  .cell p {
+    margin-top: 0.25rem;
+    font-size: var(--text-sm);
+    line-height: 1.5;
+  }
+
+  .cell__cover {
+    display: none;
+  }
+
+  /* In EmDash's edit mode the cover is above the link, so a click reaches it. */
+  .cell__cover:has([data-emdash-ref]) {
+    position: relative;
+    z-index: 1;
+  }
+
+  .cell > svg {
+    grid-column: -2 / -1;
+    grid-row: 1;
+    width: 1.5rem;
+    height: 1.5rem;
+    fill: none;
+    stroke: currentcolor;
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+
+  @media (min-width: 760px) {
+    .cell {
+      --cell-logo-width: 6.75rem;
+      grid-template-columns: 6.75rem minmax(0, 1fr) 9rem 1.5rem;
+      column-gap: var(--space-lg);
+    }
+
+    .cell__name {
+      font-size: var(--text-xl);
+    }
+
+    .cell p {
+      font-size: var(--text-base);
+      max-width: 66ch;
+    }
+
+    .cell__cover {
+      display: block;
+      aspect-ratio: 16 / 9;
+      border: var(--rule);
+      border-radius: var(--radius-md);
+      overflow: hidden;
+    }
+
+    .cell__cover :global(.has-image) {
+      contain: size;
+    }
+  }
+</style>

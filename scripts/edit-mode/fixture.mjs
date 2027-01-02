@@ -38,8 +38,9 @@ function page(slug, title, fields, blocks) {
   data.hero_colour = fields.hero_colour ?? null;
   data.hero_logo = fields.hero_logo ?? false;
   data.layout = blocks.map(([key, type, extra = {}]) => {
-    const block = { _type: type, _version: 1, _key: key };
-    for (const [field, value] of Object.entries(extra)) {
+    const { _version = 1, ...values } = extra;
+    const block = { _type: type, _version, _key: key };
+    for (const [field, value] of Object.entries(values)) {
       block[field] =
         value === true
           ? `${type} ${field} ${p(`layout.${key}.${field}`)}`
@@ -81,7 +82,8 @@ async function main() {
     return {
       slug,
       data: {
-        title: `Cell ${slug} ${p('title')}`,
+        // Unmarked: the site shows the name from the governance server.
+        title: `Cell ${slug}`,
         summary: `Cell ${slug} summary, long enough for the sixty-character minimum ${p('summary')}`,
         cell_status: 'active',
         cover: image(`Cover of ${slug}`),
@@ -125,7 +127,7 @@ async function main() {
       ['t', 'text_section', { section_label: true, heading: true, body: 'pt', ...link, background: 'Cream' }],
       ['o1', 'offer_panel', { eyebrow: true, heading: true, text: true, items, cost: true, button_label: true, button_url: '/services/' }],
       ['o2', 'offer_panel', { eyebrow: true, heading: true, text: true, items, cost: true, button_label: true, button_url: '/cells/' }],
-      ['cs', 'cell_showcase', { heading: true, intro: true, points: (sub) => [0, 1].map((i) => ({ title: `Point ${i} ${sub(`${i}.title`)}`, text: `Text ${i} ${sub(`${i}.text`)}` })), ...link, link_url: '/cells/' }],
+      ['cs', 'cell_showcase', { _version: 2, heading: true, intro: true, button_label: true, button_url: '/cells/', receives_heading: true, receives: items, contributes_heading: true, contributes: items, names_heading: true }],
       ['lu', 'latest_updates', { heading: true, ...link, link_url: '/updates/', empty_heading: true, empty_text: true }],
     ]),
     page('about', 'About', { ...HERO, hero_colour: 'Black', hero_logo: true }, [
@@ -135,6 +137,7 @@ async function main() {
       ['t', 'text_section', { section_label: true, heading: true, body: 'pt', background: 'Charcoal' }],
       ['il', 'item_list', { heading: true, note: true, items: named }],
       ['cl', 'cell_list', { heading: true, note: true }],
+      ['gt', 'grouped_text', { heading: true, body: 'pt', note: 'pt', numbered: true, background: 'Charcoal' }],
     ]),
     // Two services in a row: one list under the first one's heading.
     page('services', 'Services', { ...SHORT_HERO, hero_colour: 'Orange' }, [
