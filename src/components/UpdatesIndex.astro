@@ -145,13 +145,13 @@ const older = page < totalPages ? pageHref(page + 1) : null;
       ) : (
         <div class="empty">
           <h3>No updates yet</h3>
-          <p>News from the cells and the network will be listed here.</p>
+          <p>Articles and news will be listed here.</p>
         </div>
       )}
       {totalPages > 1 && (
         <nav class="pager" aria-label="Pagination">
           {newer ? (
-            <a class="btn btn--line" href={newer} rel="prev">Newer</a>
+            <a class="btn btn--line" href={newer} rel="prev"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6" /></svg> Newer</a>
           ) : (
             <span class="btn btn--line" aria-disabled="true">Newer</span>
           )}

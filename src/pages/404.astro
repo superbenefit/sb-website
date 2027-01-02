@@ -11,8 +11,8 @@ import ErrorPage from '../components/ErrorPage.astro';
 import Button from '../components/Button.astro';
 ---
 
-<BaseLayout title="Page Not Found — SuperBenefit" description="The page you were looking for doesn't exist." canonical={null} closingBand={false} cache={false}>
-  <ErrorPage code={404} title="Page not found" message="The page you were looking for has moved, been removed, or never existed.">
+<BaseLayout title="Page not found — SuperBenefit" description="There is no page at this address." canonical={null} closingBand={false} cache={false}>
+  <ErrorPage code={404} title="Page not found" message="There is no page at this address. It may have moved or been removed.">
     <Button href="/" arrow>Go home</Button>
     <Button href="/updates/" variant="line">Browse updates</Button>
   </ErrorPage>

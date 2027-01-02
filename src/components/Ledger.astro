@@ -1,13 +1,12 @@
 ---
 /**
- * The "We provide / You provide" list and the cell page's facts: the
- * `ledger` rules in src/styles/parts/ledger.css, copied from
+ * The "We provide / You provide" list of the home page's panels and the
+ * services: the `ledger` rules in src/styles/parts/ledger.css, from
  * docs/relaunch/mockups/mockups.css. Each row is a caps label and either a
- * list of short items, one line of text, or a `more` link (the cell
- * page's "Visit the website", pages/project.html). A row with none of these
- * is left out, and so is the whole list when no row has content. A text
- * row's visual editing ref sits on its <dd>, so a click anywhere in the
- * value, not only on the words, reaches the field.
+ * list of short items or one line of text. A row with neither is left out, and
+ * so is the whole list when no row has content. A text row's visual editing ref
+ * sits on its <dd>, so a click anywhere in the value, not only on the words,
+ * reaches the field.
  */
 import type { EditAttrs } from '../utils/edit';
 import '../styles/parts/ledger.css';
@@ -19,10 +18,8 @@ interface Row {
   label: string;
   items?: Item[];
   text?: string | null;
-  /** Visual editing ref for `text`, or for the field behind `link`. */
+  /** Visual editing ref for `text`. */
   ref?: EditAttrs;
-  /** A `more` link with its arrow; the page that uses it imports more.css. */
-  link?: { href: string; label: string } | null;
 }
 
 interface Props {
@@ -37,9 +34,8 @@ const rows = Astro.props.rows
       .map((item) => ({ text: item.text?.trim() ?? '', ref: item.ref ?? {} }))
       .filter((item) => item.text),
     text: row.text?.trim() ?? '',
-    link: row.link?.href ? row.link : null,
   }))
-  .filter((row) => row.items.length > 0 || row.text || row.link);
+  .filter((row) => row.items.length > 0 || row.text);
 ---
 
 {rows.length > 0 && (
@@ -49,12 +45,8 @@ const rows = Astro.props.rows
         <dt class="caps">{row.label}</dt>
         {row.items.length > 0 ? (
           <dd><ul>{row.items.map((item) => <li {...item.ref}>{item.text}</li>)}</ul></dd>
-        ) : row.text ? (
-          <dd {...row.ref}>{row.text}</dd>
         ) : (
-          row.link && (
-            <dd><a class="more" href={row.link.href} {...row.ref}>{row.link.label} <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" /></svg></a></dd>
-          )
+          <dd {...row.ref}>{row.text}</dd>
         )}
       </div>
     ))}
@@ -66,12 +58,5 @@ const rows = Astro.props.rows
      Kept from before global.css had it (findings.md, G1). */
   ul {
     list-style: none;
-  }
-
-  /* The same as the base a rule in global.css (mockups.css `a`: inherit, no
-     hover colour). Kept from before global.css's base matched mockups.css (findings.md, G3). */
-  a,
-  a:hover {
-    color: inherit;
   }
 </style>

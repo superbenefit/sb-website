@@ -1,4 +1,4 @@
-/* Home page rules: .hero, .doors and .door, the about section, and the split
+/* Home page rules: .hero, .doors and .door, and the split
    wave above and below the doors. Copied unchanged from
    docs/relaunch/mockups/mockups.css, in its order, as a plain stylesheet so
    the cascade with the shared parts in src/styles/parts/ is the mockups' own
@@ -79,6 +79,15 @@
     max-width: 34ch;
     margin-top: var(--space-md);
 }
+.door .ledger  {
+    gap: 0;
+    margin-block: var(--space-lg);
+    border-bottom: var(--rule);
+}
+.door .ledger > div  {
+    padding-block: 0.9rem;
+    border-top: var(--rule);
+}
 .door .btn  {
     align-self: flex-start;
     margin-top: auto;
@@ -104,34 +113,6 @@
   }
   .door--orgs .door__in  {
       padding-inline-start: var(--space-xl);
-  }
-}
-.about__grid  {
-    display: grid;
-    gap: var(--space-lg);
-}
-.about h2  {
-    font-size: clamp(2rem, 1.4rem + 2.4vw, 3.25rem);
-    margin-top: var(--space-md);
-    max-width: 16ch;
-}
-.about__body  {
-    display: flex;
-    flex-direction: column;
-    gap: var(--space-md);
-    align-items: flex-start;
-    font-size: var(--text-lg);
-    line-height: 1.55;
-    max-width: 46ch;
-}
-@media (min-width: 900px)  {
-  .about__grid  {
-      grid-template-columns: minmax(0px, 1fr) minmax(0px, 1fr);
-      gap: var(--space-xl);
-      align-items: start;
-  }
-  .about__body  {
-      padding-top: 2.4rem;
   }
 }
 .dv  {
@@ -193,12 +174,8 @@
 }
 
 /* Kept from before global.css's base matched mockups.css (findings.md, G3):
-   links inherit their colour and paragraphs have no max-width, which the
-   base rules now give as well. */
+   links inherit their colour, which the base rules now give as well. */
 .more,
 .more:hover {
     color: inherit;
-}
-.about__body p {
-    max-width: none;
 }

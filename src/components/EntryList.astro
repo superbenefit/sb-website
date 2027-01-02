@@ -69,8 +69,7 @@ const formatDate = (date: Date) =>
 
   /* `contain: size` keeps a real cover's own height out of the frame's size,
      so the frame's aspect-ratio alone sets its height, as with the
-     placeholder (https://developer.mozilla.org/en-US/docs/Web/CSS/contain);
-     the same rule as the cell card's cover in CellCard.astro. */
+     placeholder (https://developer.mozilla.org/en-US/docs/Web/CSS/contain). */
   .entry__cover :global(.has-image) {
     contain: size;
   }

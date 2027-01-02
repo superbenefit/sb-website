@@ -93,7 +93,7 @@ const hasAside = Boolean(value.heading || value.body?.length || link);
 <template id="contact-ok">
   <div class="banner banner--ok" role="status" tabindex="-1">
     <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" /><path d="M8 12.5l2.8 2.8L16.5 9.5" /></svg>
-    <p><strong>Message sent.</strong> Thank you. We will be in touch within a few days.</p>
+    <p><strong>Message sent.</strong> We reply within a few days.</p>
   </div>
 </template>
 <template id="contact-bad">
@@ -305,7 +305,6 @@ const hasAside = Boolean(value.heading || value.body?.length || link);
     color: inherit;
   }
   .contact__aside h2 {
-    font-size: clamp(2rem, 1.5rem + 2vw, 3rem);
     margin-bottom: var(--space-sm);
   }
   .form {
