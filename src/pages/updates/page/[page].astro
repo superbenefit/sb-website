@@ -1,6 +1,7 @@
 ---
 import UpdatesIndex from '../../../components/UpdatesIndex.astro';
-import { getUpdatesPage, readUpdatesQuery } from '../../../utils/updates';
+import { getCells } from '../../../utils/cells';
+import { getUpdates, getUpdatesPage, readUpdatesQuery } from '../../../utils/updates';
 
 // Pages 2 and on of the updates index: /updates/page/{n}/. A path segment,
 // not a query string, so each page has its own canonical URL (BaseLayout
@@ -19,21 +20,10 @@ if (!Number.isSafeInteger(page)) {
   return Astro.rewrite('/404');
 }
 const query = readUpdatesQuery(Astro.url);
-const data = await getUpdatesPage(page, query);
-if (page > data.totalPages) {
+const [updates, cells] = await Promise.all([getUpdates(), getCells()]);
+if (updates.complete && page > getUpdatesPage(updates, cells, query, page).totalPages) {
   return Astro.rewrite('/404');
 }
 ---
 
-<UpdatesIndex
-  items={data.items}
-  page={page}
-  totalPages={data.totalPages}
-  total={data.total}
-  cells={data.cells}
-  categories={data.categories}
-  tag={data.tag}
-  query={query}
-  complete={data.complete}
-  cacheHints={data.cacheHints}
-/>
+<UpdatesIndex updates={updates} cells={cells} query={query} page={page} />

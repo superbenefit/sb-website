@@ -5,7 +5,8 @@
  * redirects and caching work differently under `astro dev`.
  *
  * Nothing leaves this machine: bindings are local, so EMAIL writes messages to
- * a file, and Turnstile and the governance server are stand-ins.
+ * a file, and Turnstile, the governance server and the knowledge server are
+ * stand-ins.
  */
 import cloudflare from '@astrojs/cloudflare';
 import { build, dev, preview } from 'astro';
@@ -40,6 +41,9 @@ async function freePort(): Promise<number> {
 /** What the governance server answers: its cells, or an error while it is `down`. */
 export const governance: { down: boolean; cells: { slug: string; state: string; name: string; description?: string; website?: string }[] } = { down: false, cells: [] };
 
+/** What the knowledge server holds, as its API gives it, or an error while it is `down`. */
+export const knowledge: { down: boolean; documents: { id: string; contentType: string; path: string; content: string; metadata: { title: string; date?: string } }[] } = { down: false, documents: [] };
+
 export async function startSite(fill: (call: Call) => Promise<void>) {
   const work = await mkdtemp(join(tmpdir(), 'sb-website-test-'));
   const turnstile = createServer(async (request, response) => {
@@ -54,6 +58,22 @@ export async function startSite(fill: (call: Call) => Promise<void>) {
     response.end(JSON.stringify({ cells: governance.cells }));
   });
   const governanceOrigin = `http://127.0.0.1:${await listen(governanceServer)}`;
+
+  const knowledgeServer = createServer((request, response) => {
+    const { pathname, searchParams } = new URL(request.url!, 'http://knowledge');
+    if (pathname === '/api/v1/files') {
+      response.statusCode = knowledge.down ? 503 : 200;
+      return response.end(JSON.stringify({ data: knowledge.documents.map(({ content, metadata, ...file }) => ({ ...file, date: metadata.date })) }));
+    }
+    const [contentType, id] = pathname.replace('/api/v1/entries', '').split('/').slice(1);
+    const type = searchParams.get('contentType');
+    const [limit, offset] = [Number(searchParams.get('limit')), Number(searchParams.get('offset'))];
+    const list = knowledge.documents.filter((document) => !type || document.contentType === type);
+    const found = knowledge.documents.find((document) => document.contentType === contentType && document.id === id);
+    response.statusCode = knowledge.down ? 503 : id && !found ? 404 : 200;
+    response.end(JSON.stringify(id ? { data: found } : { data: list.slice(offset, offset + limit), total: list.length }));
+  });
+  const knowledgeOrigin = `http://127.0.0.1:${await listen(knowledgeServer)}`;
 
   // The repo's Wrangler config, with test values for the secrets.
   const root = fileURLToPath(new URL('..', import.meta.url));
@@ -81,6 +101,14 @@ export async function startSite(fill: (call: Call) => Promise<void>) {
           transform: (code, id) =>
             id.includes('src/loaders/governance-cells.ts')
               ? code.replace('env.GOVERNANCE.fetch', 'fetch').replace(/https:\/\/governance(-server|\.superbenefit\.org)'/g, `${governanceOrigin}'`)
+              : undefined,
+        },
+        {
+          name: 'knowledge-stand-in',
+          enforce: 'pre',
+          transform: (code, id) =>
+            id.includes('src/loaders/knowledge-updates.ts')
+              ? code.replace('env.KNOWLEDGE.fetch', 'fetch').replace(/(PUBLIC|BOUND)_URL = '[^']+'/g, `$1_URL = '${knowledgeOrigin}'`)
               : undefined,
         },
       ],
@@ -111,6 +139,7 @@ export async function startSite(fill: (call: Call) => Promise<void>) {
       await site.stop();
       turnstile.close();
       governanceServer.close();
+      knowledgeServer.close();
       await rm(work, { recursive: true, force: true });
     },
   };

@@ -7,64 +7,53 @@
  * src/pages/updates/page/[page].astro (pages 2 and on).
  *
  * Content: the sections come from getPageSections() (src/utils/sections.ts),
- * so a preview link for that entry shows its draft; the list
- * comes from getUpdatesPage(). Every cache hint goes to Astro.cache.set(), on
- * top of the route rule in astro.config.mjs.
+ * so a preview link for that entry shows its draft; the list comes from the
+ * knowledge server (src/utils/updates.ts).
  *
  * Missing content (issues.md, C7 notes): with no `updates` page entry the
- * hero holds "Updates" and nothing else. With no published updates the
- * list is the mockup's `empty` box with a short message, and there is no
- * pager; with one page of updates there is no pager either.
+ * hero holds "Updates" and nothing else. With no updates the list is the
+ * mockup's `empty` box with a short message, and there is no pager; with one
+ * page of updates there is no pager either. When the knowledge server can't be
+ * reached the box says so, and the page answers 503 (temporarily unavailable).
  */
-import type { CacheHint } from 'emdash';
 import BaseLayout from '../layouts/BaseLayout.astro';
 import PageSections from './blocks/PageSections.astro';
 import SectionDivider from './blocks/SectionDivider.astro';
 import { getPageSections } from '../utils/sections';
+import type { Cells } from '../utils/cells';
 import EntryList from './EntryList.astro';
-import type { EntryItem } from './EntryList.astro';
-import { updatesQueryString } from '../utils/updates';
-import type { UpdatesQuery } from '../utils/updates';
+import { getUpdatesPage, updatesQueryString } from '../utils/updates';
+import type { Updates, UpdatesQuery } from '../utils/updates';
 import '../styles/parts/sec.css';
 import '../styles/parts/empty.css';
 
 interface Props {
-  items: EntryItem[];
-  page: number;
-  totalPages: number;
-  /** Updates that match the search and filter. */
-  total: number;
-  /** Cells offered in the filter. */
-  cells: { slug: string; title: string }[];
-  /** Categories offered in the filter. */
-  categories: { slug: string; label: string }[];
-  /** The tag the list is narrowed to, if any. */
-  tag: { slug: string; label: string } | null;
+  updates: Updates;
+  cells: Cells;
   query: UpdatesQuery;
-  /** False when the governance server couldn't be reached: the page is not stored. */
-  complete: boolean;
-  cacheHints: CacheHint[];
+  page: number;
 }
 
-const { items, page, totalPages, total, cells, categories, tag, query, complete, cacheHints } = Astro.props;
+const { updates, cells: allCells, query, page } = Astro.props;
+const { items, totalPages, total, cells, topics } = getUpdatesPage(updates, allCells, query, page);
+if (!updates.complete) Astro.response.status = 503;
 
 const pageEntry = await getPageSections('updates', { fallback: 'Updates' });
 // A search can be any text, so its results are not stored in the cache; the
-// filter and sort have a fixed set of values and are cached like the plain list.
+// filters and sort have a fixed set of values and are cached like the plain list.
 // The layout turns the cache off for a search (`cache`), as for the error pages:
 // it sets its own hint after this, which would turn the cache back on.
-const cache = !query.q && pageEntry.cache && complete;
+const cache = !query.q && pageEntry.cache && updates.complete && allCells.complete;
 if (Astro.cache?.enabled && cache) {
-  for (const hint of [...pageEntry.cacheHints, ...cacheHints]) Astro.cache.set(hint);
+  for (const hint of [...pageEntry.cacheHints, allCells.cacheHint]) Astro.cache.set(hint);
 }
 
 const title = pageEntry.title;
 
 const search = updatesQueryString(query);
-const narrowed = Boolean(query.q || query.cell || query.category || query.tag);
+const narrowed = Boolean(query.q || query.cell || query.topic);
 const pageHref = (n: number) => `${n <= 1 ? '/updates/' : `/updates/page/${n}/`}${search}`;
 const chosenCell = cells.find((cell) => cell.slug === query.cell);
-const chosenCategory = categories.find((category) => category.slug === query.category);
 const newer = page > 1 ? pageHref(page - 1) : null;
 const older = page < totalPages ? pageHref(page + 1) : null;
 ---
@@ -98,23 +87,22 @@ const older = page < totalPages ? pageHref(page + 1) : null;
               <select id="updates-cell" name="cell" data-submit-on-change>
                 <option value="">All cells</option>
                 {cells.map((cell) => (
-                  <option value={cell.slug} selected={cell.slug === query.cell}>{cell.title}</option>
+                  <option value={cell.slug} selected={cell.slug === query.cell}>{cell.name}</option>
                 ))}
               </select>
             </div>
           )}
-          {categories.length > 0 && (
+          {topics.length > 0 && (
             <div class="tools__field">
-              <label class="caps" for="updates-category">Category</label>
-              <select id="updates-category" name="category" data-submit-on-change>
-                <option value="">All categories</option>
-                {categories.map((category) => (
-                  <option value={category.slug} selected={category.slug === query.category}>{category.label}</option>
+              <label class="caps" for="updates-topic">Topic</label>
+              <select id="updates-topic" name="topic" data-submit-on-change>
+                <option value="">All topics</option>
+                {topics.map((topic) => (
+                  <option value={topic} selected={topic === query.topic}>{topic}</option>
                 ))}
               </select>
             </div>
           )}
-          {query.tag && <input type="hidden" name="tag" value={query.tag} />}
           <div class="tools__field">
             <label class="caps" for="updates-sort">Sort</label>
             <select id="updates-sort" name="sort" data-submit-on-change>
@@ -125,22 +113,26 @@ const older = page < totalPages ? pageHref(page + 1) : null;
           <noscript><button class="btn btn--line" type="submit">Apply</button></noscript>
         </div>
       </form>
-      {narrowed && (
+      {narrowed && updates.complete && (
         <p class="tools__status" role="status">
           {total === 1 ? '1 update' : `${total} updates`}
           {query.q && <> matching “{query.q}”</>}
-          {chosenCategory && <> in {chosenCategory.label}</>}
-          {tag && <> tagged {tag.label}</>}
-          {chosenCell && <> about {chosenCell.title}</>}.
+          {query.topic && <> on “{query.topic}”</>}
+          {chosenCell && <> about {chosenCell.name}</>}.
           {' '}<a href={`/updates/${query.sort === 'oldest' ? '?sort=oldest' : ''}`}>Clear</a>
         </p>
       )}
       {items.length > 0 ? (
         <EntryList entries={items} />
+      ) : !updates.complete ? (
+        <div class="empty">
+          <h3>Updates can't be loaded</h3>
+          <p>Please try again in a few minutes.</p>
+        </div>
       ) : narrowed ? (
         <div class="empty">
           <h3>No updates match</h3>
-          <p>Try other words, or another cell or category.</p>
+          <p>Try other words, or another cell or topic.</p>
         </div>
       ) : (
         <div class="empty">

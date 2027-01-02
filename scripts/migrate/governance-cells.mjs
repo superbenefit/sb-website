@@ -460,11 +460,11 @@ async function removeFields() {
   if (fields.find(({ slug }) => slug === 'cover').required) {
     say('cells: delete the field "Cover" and the pictures chosen in it, and add it again as optional');
     if (!APPLY) return;
-    const wanted = SEED.collections.find(({ slug }) => slug === 'cells').fields;
-    const { slug, label, type } = wanted.find((field) => field.slug === 'cover');
+    const { slug, label, type } = fields.find((field) => field.slug === 'cover');
+    const order = fields.map((field) => field.slug).filter((field) => !REMOVED_FIELDS.includes(field));
     await call('DELETE', `${path}/cover`);
     await call('POST', path, { slug, label, type });
-    await call('POST', `${path}/reorder`, { fieldSlugs: wanted.map((field) => field.slug) });
+    await call('POST', `${path}/reorder`, { fieldSlugs: order });
   }
 }
 

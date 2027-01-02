@@ -1,35 +1,31 @@
 ---
 /**
  * An update: docs/relaunch/mockups/pages/update.html. Compact gold hero with
- * "Update", the date and the byline, then the article column: the excerpt as
- * the lead, the cover, the body (RichText, C2) and the end block with the
- * linked cell and the link back to the index.
+ * "Update", the date and the authors, then the article column: the summary as
+ * the lead, the cover, the text, and the end block with its topics, its cell
+ * and the link back to the index.
  *
+ * The update comes from the knowledge server, and Astro's render() turns its
+ * text into <Content /> (src/loaders/knowledge-updates.ts;
+ * https://docs.astro.build/en/guides/content-collections/#rendering-content).
  * Rendered on demand and cached under the `/updates/[...slug]` route rule
- * (docs/relaunch/architecture.md, Rendering per route, Caching). The entry
- * and its `cell` reference come from one getEmDashEntry() call
- * (`references`, https://docs.emdashcms.com/guides/querying-content/), so a
- * preview link shows the draft, and its cache hint also names the cell it
- * shows. The date is the entry's `publishedAt`; the author is EmDash's
- * bylines (`data.bylines`, hydrated by the query; emdash 1.5.0
- * src/query.ts).
+ * (docs/relaunch/architecture.md, Rendering per route, Caching). When the
+ * server can't be reached, the visitor gets the error page.
  *
- * Missing content (issues.md, C7 notes): no date, byline, excerpt, cover,
- * body or cell, no element for it. The end block always keeps the link
- * to all updates.
+ * Missing content (issues.md, C7 notes): no authors, summary, cover, topics or
+ * cell, no element for it. An update synced from another site links to the
+ * original. The end block always keeps the link to all updates.
  */
-import { getLiveEntry } from 'astro:content';
+import { getImage, Image } from 'astro:assets';
+import { getLiveEntry, render } from 'astro:content';
 import { LiveEntryNotFoundError } from 'astro/content/runtime';
-import { decodeSlug, getEmDashEntry } from 'emdash';
-import { fieldRef } from '../../utils/edit';
+import { decodeSlug } from 'emdash';
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import PageHero from '../../components/PageHero.astro';
 import WaveDivider from '../../components/WaveDivider.astro';
-import ImageSlot from '../../components/ImageSlot.astro';
 import CellEntry from '../../components/CellEntry.astro';
-import RichText from '../../components/rich-text/RichText.astro';
-import { toCell } from '../../utils/cells';
-import { bylineNames, formatUpdateDate } from '../../utils/updates';
+import { getCells } from '../../utils/cells';
+import { authorNames, formatUpdateDate, topicHref } from '../../utils/updates';
 import '../../styles/parts/sec.css';
 import '../../styles/parts/more.css';
 
@@ -37,56 +33,36 @@ const slug = decodeSlug(Astro.params.slug)?.replace(/\/+$/, '');
 if (!slug) {
   return Astro.rewrite('/404');
 }
-const { entry: update, cacheHint, error } = await getEmDashEntry('updates', slug, {
-  references: { cell: true },
-});
-if (error) throw error;
-if (!update) {
+const { entry, error } = await getLiveEntry('knowledgeUpdates', slug);
+if (LiveEntryNotFoundError.is(error)) {
   return Astro.rewrite('/404');
 }
-// The cell's name, description and logo come from the governance server; its
-// cover from its entry (src/utils/cells.ts).
-const cellEntry = update.references?.cell.entries[0] ?? null;
-const governance = cellEntry?.data.slug ? await getLiveEntry('governanceCells', cellEntry.data.slug) : null;
-const unlisted = LiveEntryNotFoundError.is(governance?.error);
-const unreachable = Boolean(governance?.error) && !unlisted;
-if (unreachable) console.error('[cells]', governance?.error);
-const cell = cellEntry && governance && !unlisted ? toCell(governance.entry?.data ?? null, cellEntry) : null;
-// Tags the response with this entry and its cell, so publishing either
-// purges the cached page (B6, #33).
-if (Astro.cache?.enabled && !unreachable) Astro.cache.set(cacheHint);
+if (!entry) throw error;
+const { title, date, summary, authors, topics, cover, original, cell: cellSlug } = entry.data;
+const { Content } = await render(entry);
 
-const { data } = update;
-const title = data.title || 'Update';
-const date = data.publishedAt;
-const author = bylineNames(data.bylines);
-// Categories and tags come with the entry (`data.terms`,
-// https://docs.emdashcms.com/guides/taxonomies/#display-an-entrys-terms).
-const [category] = data.terms?.category ?? [];
-const tags = data.terms?.tag ?? [];
-const ref = (field: string) => fieldRef(update.edit, field);
+const { cells, complete, cacheHint } = await getCells();
+const cell = cells.find(({ slug }) => slug === cellSlug);
+if (Astro.cache?.enabled && complete) Astro.cache.set(cacheHint);
+
+const author = authorNames(authors);
+/** The cover in the size that social sites show. */
+const shareImage = cover && (await getImage({ src: cover, width: 1200, height: 630, fit: 'cover', format: 'jpeg' })).src;
 ---
 
 <BaseLayout
   title={title}
-  description={data.excerpt ?? ''}
-  seo={update}
-  collection="updates"
+  description={summary ?? ''}
   type="article"
-  publishedAt={date ?? undefined}
-  dateModified={data.updatedAt}
+  publishedAt={date}
   authorName={author ?? undefined}
+  coverImage={shareImage}
   bandFrom="cream"
-  cache={!unreachable}
+  cache={complete}
 >
-  <PageHero title={title} variant="gold" compact refs={{ title: ref('title'), section: update.edit }}>
+  <PageHero title={title} variant="gold" compact>
     <p class="caps" slot="meta">
-      {category ? (
-        <a class="article__cat" href={`/updates/?category=${encodeURIComponent(category.slug)}`}>{category.label}</a>
-      ) : (
-        'Update'
-      )}
-      {date && <><span aria-hidden="true"> · </span><time datetime={date.toISOString()}>{formatUpdateDate(date)}</time></>}
+      Update<span aria-hidden="true"> · </span><time datetime={date.toISOString()}>{formatUpdateDate(date)}</time>
       {author && <><span aria-hidden="true"> · </span>By {author}</>}
     </p>
   </PageHero>
@@ -94,18 +70,19 @@ const ref = (field: string) => fieldRef(update.edit, field);
   <section class="sec">
     <div class="wrap">
       <article class="article">
-        {data.excerpt && <p class="article__lead" {...ref('excerpt')}>{data.excerpt}</p>}
-        {data.cover && (
+        {summary && <p class="article__lead">{summary}</p>}
+        {cover && (
           <div class="article__cover">
-            <ImageSlot image={data.cover} sizes="(min-width: 800px) 760px, 100vw" priority editRef={ref('cover')} />
+            <Image src={cover} alt="" width={760} height={428} fit="cover" widths={[400, 760, 1520]} sizes="(min-width: 800px) 760px, 100vw" priority />
           </div>
         )}
-        <RichText value={data.body} editRef={ref('body')} />
+        <div class="prose"><Content /></div>
         <div class="article__end">
-          {tags.length > 0 && (
-            <ul class="article__tags caps" aria-label="Tags">
-              {tags.map((tag) => (
-                <li><a href={`/updates/?tag=${encodeURIComponent(tag.slug)}`}>{tag.label}</a></li>
+          {original && <p>First published on <a href={original}>{new URL(original).host}</a>.</p>}
+          {topics.length > 0 && (
+            <ul class="article__topics caps" aria-label="Topics">
+              {topics.map((topic) => (
+                <li><a href={topicHref(topic)}>{topic}</a></li>
               ))}
             </ul>
           )}
@@ -144,18 +121,14 @@ const ref = (field: string) => fieldRef(update.edit, field);
     margin-bottom: var(--space-xl-half);
   }
 
-  .article__cover :global(.slot) {
-    background: var(--color-cream-light);
+  .article__cover img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
   }
 
-  /* `contain: size` keeps a real cover's own height out of the frame's size,
-     so the frame's aspect-ratio alone sets its height, as with the
-     placeholder (https://developer.mozilla.org/en-US/docs/Web/CSS/contain). */
-  .article__cover :global(.has-image) {
-    contain: size;
-  }
-
-  .article__tags {
+  .article__topics {
     display: flex;
     flex-wrap: wrap;
     gap: var(--space-xs) var(--space-md);
@@ -163,8 +136,8 @@ const ref = (field: string) => fieldRef(update.edit, field);
     padding: 0;
     margin: 0;
   }
-  .article__tags a,
-  .article__cat {
+  .article__end p a,
+  .article__topics a {
     text-decoration: underline 2px var(--color-orange);
     text-underline-offset: 0.3em;
   }

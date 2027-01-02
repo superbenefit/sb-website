@@ -35,9 +35,9 @@ import { access, d1, r2 } from '@emdash-cms/cloudflare';
 // all (/_emdash/*, /robots.txt) get no-store from the adapter. `astro dev`
 // never caches.
 //
-// An hour, because every one of these routes can show the cells, and EmDash
-// purges nothing when a cell changes on the governance server
-// (src/loaders/governance-cells.ts).
+// An hour, because every one of these routes can show the cells or the updates,
+// and EmDash purges nothing when a cell changes on the governance server or an
+// update on the knowledge server (src/loaders/).
 const HOUR = 3_600;
 const DAY = 86_400;
 const rule = (tags) => ({ maxAge: HOUR, swr: DAY, tags });
@@ -60,11 +60,13 @@ export default defineConfig({
   // buildImageRemotePatterns). Astro merges these with EmDash's
   // (https://docs.astro.build/en/reference/configuration-reference/#imageremotepatterns).
   // The bytes are read from R2 by EmDash's image endpoint, not fetched over
-  // HTTP, so this works behind Access.
+  // HTTP, so this works behind Access. The third is where the knowledge server
+  // keeps the covers of updates; those are fetched and resized.
   image: {
     remotePatterns: [
       { protocol: 'https', hostname: 'superbenefit.org', pathname: '/_emdash/api/media/file/**' },
       { protocol: 'https', hostname: '**.superbenefit.dev', pathname: '/_emdash/api/media/file/**' },
+      { protocol: 'https', hostname: 'knowledge-bucket.superbenefit.org', pathname: '/attachments/**' },
     ],
   },
   // Old URLs, as Astro's configured redirects
@@ -84,13 +86,24 @@ export default defineConfig({
     '/projects': { status: 301, destination: '/cells/' },
     '/support': { status: 301, destination: '/cells/' },
     '/supports': { status: 301, destination: '/cells/' },
+    // Updates whose address on staging was made from their full title.
+    '/updates/daos-aren-t-things-they-are-flows': { status: 301, destination: '/updates/daos-arent-things-they-are-flows/' },
+    '/updates/how-web3-could-disrupt-existing-institutions-and-bring-about-societal-transformation': { status: 301, destination: '/updates/how-web3-could-disrupt-existing-institutions/' },
+    '/updates/governance-for-better-futures-insights-from-conversation-1-meta-governance': { status: 301, destination: '/updates/governance-for-better-futures-meta-governance/' },
+    '/updates/governance-for-better-futures-insights-from-conversation-2-dao-2-dao-co-operation': { status: 301, destination: '/updates/governance-for-better-futures-dao-2-dao-co-operation/' },
+    '/updates/governance-for-better-futures-insights-from-conversation-3-new-and-old': { status: 301, destination: '/updates/governance-for-better-futures-new-and-old/' },
+    '/updates/going-daonwind-daos-are-like-starling-murmurations': { status: 301, destination: '/updates/daos-are-like-starling-murmurations/' },
+    '/updates/going-daonwind-daos-are-like-planetary-systems': { status: 301, destination: '/updates/daos-are-like-planetary-systems/' },
+    '/updates/going-daonwind-daos-are-like-water': { status: 301, destination: '/updates/daos-are-like-water/' },
+    '/updates/the-messy-middle-exploring-the-intersections-of-systems-transformation-and-web3': { status: 301, destination: '/updates/the-messy-middle/' },
+    '/updates/slow-study-storytelling-stories-we-are-transformed-by-what-we-seek-to-transform': { status: 301, destination: '/updates/slow-study-storytelling-stories/' },
+    '/updates/the-reimagining-power-project-rpp-a-progress-update': { status: 301, destination: '/updates/rpp-progress-update/' },
     // The addresses the site before the relaunch gave search engines.
     '/sitemap-index.xml': { status: 301, destination: '/sitemap.xml' },
     '/sitemap-0.xml': { status: 301, destination: '/sitemap.xml' },
   },
   // Patterns match the request path, with or without the trailing slash
-  // (trailingSlash 'ignore'). /cells/[slug] shows the cell's updates, so it is
-  // tagged with both collections. /home has no rule: it is a 301 to / that
+  // (trailingSlash 'ignore'). /home has no rule: it is a 301 to / that
   // calls Astro.cache.set(false). The `redirects` above have none either: they
   // are answered before any page renders.
   // These tags are the baseline for each route's usual sections. A page
@@ -98,27 +111,28 @@ export default defineConfig({
   // Astro.cache.set() (src/components/blocks/), so a section an editor adds to
   // any page still purges that page on publish.
   routeRules: {
-    '/': rule(['pages', 'cells', 'updates']),
+    '/': rule(['pages', 'cells']),
     // Every other `pages` entry (src/pages/[slug].astro): About, Cells,
     // Services, Contact and any page an editor adds.
-    '/[slug]': rule(['pages', 'cells', 'updates']),
-    '/cells/[slug]': rule(['cells', 'updates']),
+    '/[slug]': rule(['pages', 'cells']),
+    '/cells/[slug]': rule(['cells']),
     // The index shows the `updates` pages entry and each update's cell;
-    // an update shows its cell's card.
-    '/updates': rule(['pages', 'updates', 'cells']),
-    '/updates/page/[page]': rule(['pages', 'updates', 'cells']),
-    '/updates/[...slug]': rule(['updates', 'cells']),
+    // an update shows its cell.
+    '/updates': rule(['pages', 'cells']),
+    '/updates/page/[page]': rule(['pages', 'cells']),
+    '/updates/[...slug]': rule(['cells']),
     // The site's own sitemap routes (src/pages/sitemap*.xml.ts), which list
     // the routable collections with SEO (src/utils/sitemap.ts).
-    '/sitemap.xml': rule(['pages', 'cells', 'updates']),
-    '/sitemap-[collection].xml': rule(['pages', 'cells', 'updates']),
+    '/sitemap.xml': rule(['pages', 'cells']),
+    '/sitemap-[collection].xml': rule(['pages', 'cells']),
   },
-  // Where `astro dev` reads the cells from, for a local governance server.
-  // Unset, it reads the public one. The deployed Worker uses the GOVERNANCE
-  // service binding instead (src/loaders/governance-cells.ts).
+  // Where `astro dev` reads the cells and the updates from, for a local
+  // governance or knowledge server. Unset, it reads the public ones. The
+  // deployed Worker uses service bindings instead (src/loaders/).
   env: {
     schema: {
       GOVERNANCE_URL: envField.string({ context: 'server', access: 'public', optional: true, url: true }),
+      KNOWLEDGE_URL: envField.string({ context: 'server', access: 'public', optional: true, url: true }),
     },
   },
   integrations: [

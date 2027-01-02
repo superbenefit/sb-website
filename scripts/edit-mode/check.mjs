@@ -39,8 +39,8 @@ import { chromium } from 'playwright-core';
 import { signIn, api } from '../lib/emdash-api.mjs';
 
 const BASE = process.argv[2] ?? 'http://localhost:4321';
-const ROUTES = ['/', '/about/', '/cells/', '/services/', '/cells/alpha/', '/cells/beta/', '/updates/', '/updates/first/', '/contact/'];
-const COLLECTIONS = ['pages', 'cells', 'updates'];
+const ROUTES = ['/', '/about/', '/cells/', '/services/', '/cells/alpha/', '/cells/beta/', '/updates/', '/contact/'];
+const COLLECTIONS = ['pages', 'cells'];
 
 async function main() {
   const cookies = await signIn(BASE);

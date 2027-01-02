@@ -1,92 +1,80 @@
 /**
- * Reading `updates` entries for the updates index, the update page and lists
- * of updates elsewhere, with EmDash's query helpers (emdash 1.5.0,
- * src/query.ts; https://docs.emdashcms.com/guides/querying-content/).
+ * The updates, from the knowledge server (src/loaders/knowledge-updates.ts),
+ * for the updates index and for lists of updates elsewhere.
  *
- * Every function returns the cache hints of what it read, for the caller to
- * pass to Astro.cache.set() (https://docs.emdashcms.com/deployment/route-caching/).
+ * When the server can't be reached there is nothing to stand in for it:
+ * `complete` is false, and the page leaves its updates out and isn't cached, so
+ * the next visit tries again.
  */
-import { getEmDashCollection, getEmDashReferences } from 'emdash';
-import type { CacheHint, ContentBylineCredit, ContentEntry, InferCollectionData } from 'emdash';
+import { getLiveCollection } from 'astro:content';
 import type { EntryItem } from '../components/EntryList.astro';
-import { getCells } from './cells';
-import type { Cell } from './cells';
+import type { KnowledgeUpdate } from '../loaders/knowledge-updates';
+import type { Cell, Cells } from './cells';
 
 /** Updates per index page: the six entries, two rows of three, the mockup shows. */
 export const UPDATES_PER_PAGE = 6;
 
-type UpdateData = ContentEntry<InferCollectionData<'updates'>>;
+export interface Update extends KnowledgeUpdate {
+  slug: string;
+}
+
+export interface Updates {
+  /** Newest first. */
+  updates: Update[];
+  /** False when the knowledge server couldn't be reached. */
+  complete: boolean;
+}
+
+export async function getUpdates(): Promise<Updates> {
+  const { entries = [], error } = await getLiveCollection('knowledgeUpdates');
+  if (error) console.error('[updates]', error);
+  return {
+    updates: entries.map(({ id, data }) => ({ slug: id, ...data })).sort((a, b) => b.date.getTime() - a.date.getTime()),
+    complete: !error,
+  };
+}
 
 /** "November 22, 2026": the mockups' date form ("Month 00, 2026"). */
 export function formatUpdateDate(date: Date): string {
   return date.toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric', timeZone: 'UTC' });
 }
 
-/** The credited bylines' names, "Ada", "Ada and Ben", "Ada, Ben, and Cy"; null when there are none. */
-export function bylineNames(credits: ContentBylineCredit[] | undefined): string | null {
-  const names = (credits ?? []).map((credit) => credit.byline.displayName).filter(Boolean);
-  if (names.length === 0) return null;
-  return new Intl.ListFormat('en', { style: 'long', type: 'conjunction' }).format(names);
+/** The authors' names: "Ada", "Ada and Ben", "Ada, Ben, and Cy"; null when there are none. */
+export function authorNames(names: string[]): string | null {
+  return names.length > 0 ? new Intl.ListFormat('en', { style: 'long', type: 'conjunction' }).format(names) : null;
 }
 
-/**
- * Which cell each update links to, read from the cells' side: every
- * cell's `updates` reference field lists the updates that link to it
- * (https://docs.emdashcms.com/guides/relations/#see-what-links-to-an-entry).
- * One query for the cells, then one per cell, however many updates
- * there are. An entry with no cell on the governance server is left out
- * (src/utils/cells.ts); `complete` is false when the server couldn't be reached.
- */
-export async function getUpdateCells(): Promise<{
-  byUpdate: Map<string, Cell>;
-  complete: boolean;
-  cacheHints: CacheHint[];
-}> {
-  const { cells, complete, cacheHint } = await getCells();
-  const cacheHints: CacheHint[] = [cacheHint];
-  const byUpdate = new Map<string, Cell>();
-  await Promise.all(
-    cells.map(async (cell) => {
-      if (!cell.entry) return;
-      let cursor: string | undefined;
-      do {
-        const page = await getEmDashReferences('cells', cell.entry.data.id, 'updates', { limit: 100, cursor });
-        if (page.error) throw page.error;
-        if (page.cacheHint) cacheHints.push(page.cacheHint);
-        for (const update of page.entries) byUpdate.set(update.id, cell);
-        cursor = page.nextCursor;
-      } while (cursor);
-    }),
-  );
-  return { byUpdate, complete, cacheHints };
+export function topicHref(topic: string): string {
+  return `/updates/?topic=${encodeURIComponent(topic)}`;
 }
 
-export function updateHref(update: UpdateData): string {
-  return `/updates/${update.data.slug ?? update.id}/`;
+/** An update as an entry of a list, with its cell when that is among `cells`. */
+export function toEntryItem(update: Update, cells: Cell[] = []): EntryItem {
+  return {
+    href: `/updates/${update.slug}/`,
+    title: update.title,
+    date: update.date,
+    excerpt: update.summary,
+    cover: update.cover,
+    cell: cells.find(({ slug }) => slug === update.cell),
+  };
 }
 
 /** What the updates index can be narrowed and ordered by (the query string of /updates/). */
 export interface UpdatesQuery {
-  /** Words to find in a title or excerpt. */
+  /** Words to find in a title or summary. */
   q: string;
   /** Slug of the cell to show updates for; empty for all. */
   cell: string;
-  /** Slug of the category to show updates in; empty for all. */
-  category: string;
-  /** Slug of the tag to show updates with; empty for all. Set by the tag links on an update. */
-  tag: string;
+  /** The topic to show updates on; empty for all. */
+  topic: string;
   sort: 'newest' | 'oldest';
 }
 
-/** Reads `q`, `cell`, `category`, `tag` and `sort` from a URL's query string; anything else is ignored. */
+/** Reads `q`, `cell`, `topic` and `sort` from a URL's query string; anything else is ignored. */
 export function readUpdatesQuery(url: URL): UpdatesQuery {
-  return {
-    q: (url.searchParams.get('q') ?? '').trim().slice(0, 100),
-    cell: (url.searchParams.get('cell') ?? '').trim().slice(0, 100),
-    category: (url.searchParams.get('category') ?? '').trim().slice(0, 100),
-    tag: (url.searchParams.get('tag') ?? '').trim().slice(0, 100),
-    sort: url.searchParams.get('sort') === 'oldest' ? 'oldest' : 'newest',
-  };
+  const read = (name: string) => (url.searchParams.get(name) ?? '').trim().slice(0, 100);
+  return { q: read('q'), cell: read('cell'), topic: read('topic'), sort: read('sort') === 'oldest' ? 'oldest' : 'newest' };
 }
 
 /** The query string for a set of choices, without the defaults: "" or "?q=…&cell=…&sort=oldest". */
@@ -94,123 +82,45 @@ export function updatesQueryString(query: UpdatesQuery): string {
   const params = new URLSearchParams();
   if (query.q) params.set('q', query.q);
   if (query.cell) params.set('cell', query.cell);
-  if (query.category) params.set('category', query.category);
-  if (query.tag) params.set('tag', query.tag);
+  if (query.topic) params.set('topic', query.topic);
   if (query.sort === 'oldest') params.set('sort', 'oldest');
   const text = params.toString();
   return text ? `?${text}` : '';
 }
 
-/**
- * One page of the updates index.
- *
- * EmDash 1.5.0 offers cursor and offset pagination with `hasMore`, and no
- * total count ("Cursor pagination does not calculate a total page count",
- * querying-content guide). The mockup's pager reads "Page 1 of 3", so the
- * index reads every published update in one query, ordered by
- * `published_at` (`orderBy`, querying-content guide), and slices the page
- * from it.
- *
- * Search and the cell filter work on that same list: `q` keeps the
- * updates whose title or excerpt holds every word (the body is not
- * searched: EmDash's full-text search needs the collection's `search`
- * support, which the content model does not turn on); `cell` keeps the
- * updates that link to that cell, and the filter offers only cells
- * that have updates (getUpdateCells, one query per cell). `category`
- * and `tag` keep the updates that carry that term.
- */
-export async function getUpdatesPage(
-  page: number,
-  query: UpdatesQuery = { q: '', cell: '', category: '', tag: '', sort: 'newest' },
-): Promise<{
+export interface UpdatesPage {
   items: EntryItem[];
   page: number;
   totalPages: number;
-  /** Updates that match the search and filter. */
+  /** Updates that match the search and filters. */
   total: number;
-  /** Cells to offer in the filter: those that at least one update links to. */
-  cells: { slug: string; title: string }[];
-  /** Categories to offer in the filter: those that at least one update is in. */
-  categories: { slug: string; label: string }[];
-  /** The tag the list is narrowed to, when `query.tag` names one in use. */
-  tag: { slug: string; label: string } | null;
-  /** False when the governance server couldn't be reached. */
-  complete: boolean;
-  cacheHints: CacheHint[];
-}> {
-  const { entries: all, cacheHint, error } = await getEmDashCollection('updates', {
-    orderBy: { published_at: query.sort === 'oldest' ? 'asc' : 'desc' },
-  });
-  if (error) throw error;
-  const hints: CacheHint[] = [cacheHint];
+  /** Cells to offer in the filter: those with an update, by name. */
+  cells: Cell[];
+  /** Topics to offer in the filter: those with an update, in order. */
+  topics: string[];
+}
 
+/**
+ * One page of the updates index: the updates that hold every word of `q` in
+ * their title or summary and match the chosen cell and topic.
+ */
+export function getUpdatesPage({ updates }: Updates, { cells }: Cells, query: UpdatesQuery, page: number): UpdatesPage {
   const words = query.q.toLowerCase().split(/\s+/).filter(Boolean);
-  let entries = words.length
-    ? all.filter((entry) => {
-        const text = `${entry.data.title ?? ''} ${entry.data.excerpt ?? ''}`.toLowerCase();
-        return words.every((word) => text.includes(word));
-      })
-    : all;
-
-  // Each cell lists the updates that link to it (its `updates` reference
-  // field, the other end of the update's `cell` field), so the links are
-  // read once per cell instead of once per update.
-  const linked = await getUpdateCells();
-  hints.push(...linked.cacheHints);
-  const withUpdates = new Map<string, string>();
-  for (const entry of all) {
-    const cell = linked.byUpdate.get(entry.id);
-    if (cell) withUpdates.set(cell.slug, cell.name);
-  }
-
-  // Categories and tags come with each entry (`data.terms`,
-  // https://docs.emdashcms.com/guides/taxonomies/#display-an-entrys-terms).
-  const inUse = new Map<string, string>();
-  let tag: { slug: string; label: string } | null = null;
-  for (const entry of all) {
-    for (const term of entry.data.terms?.category ?? []) inUse.set(term.slug, term.label);
-    if (query.tag && !tag) tag = (entry.data.terms?.tag ?? []).find((term) => term.slug === query.tag) ?? null;
-  }
-
-  if (query.cell) {
-    entries = entries.filter((entry) => linked.byUpdate.get(entry.id)?.slug === query.cell);
-  }
-  if (query.category) {
-    entries = entries.filter((entry) => (entry.data.terms?.category ?? []).some((term) => term.slug === query.category));
-  }
-  if (query.tag) {
-    entries = entries.filter((entry) => (entry.data.terms?.tag ?? []).some((term) => term.slug === query.tag));
-  }
-
-  const totalPages = Math.max(1, Math.ceil(entries.length / UPDATES_PER_PAGE));
-  const pageEntries = entries.slice((page - 1) * UPDATES_PER_PAGE, page * UPDATES_PER_PAGE);
-
-  const items = pageEntries.map((entry): EntryItem => {
-    const cell = linked.byUpdate.get(entry.id);
-    const [category] = entry.data.terms?.category ?? [];
-    return {
-      href: updateHref(entry),
-      title: entry.data.title,
-      date: entry.data.publishedAt,
-      excerpt: entry.data.excerpt,
-      cover: entry.data.cover,
-      edit: entry.edit,
-      cell,
-      category: category ? { label: category.label, href: `/updates/?category=${encodeURIComponent(category.slug)}` } : null,
-    };
+  const found = updates.filter(({ title, summary, cell, topics }) => {
+    const text = `${title} ${summary ?? ''}`.toLowerCase();
+    return (
+      words.every((word) => text.includes(word)) &&
+      (!query.cell || cell === query.cell) &&
+      (!query.topic || topics.includes(query.topic))
+    );
   });
-
+  if (query.sort === 'oldest') found.reverse();
   return {
-    items,
+    items: found.slice((page - 1) * UPDATES_PER_PAGE, page * UPDATES_PER_PAGE).map((update) => toEntryItem(update, cells)),
     page,
-    totalPages,
-    total: entries.length,
-    cells: [...withUpdates]
-      .map(([slug, title]) => ({ slug, title }))
-      .sort((a, b) => a.title.localeCompare(b.title)),
-    categories: [...inUse].map(([slug, label]) => ({ slug, label })).sort((a, b) => a.label.localeCompare(b.label)),
-    tag,
-    complete: linked.complete,
-    cacheHints: hints,
+    totalPages: Math.max(1, Math.ceil(found.length / UPDATES_PER_PAGE)),
+    total: found.length,
+    cells: cells.filter(({ slug }) => updates.some(({ cell }) => cell === slug)),
+    topics: [...new Set(updates.flatMap(({ topics }) => topics))].sort(),
   };
 }

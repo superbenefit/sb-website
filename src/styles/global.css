@@ -498,6 +498,14 @@ h4 { font-size: var(--text-lg); }
   object-fit: cover;
 }
 
+/* An image in an update's Markdown, at its own shape, with any caption on the next line. */
+.prose p img {
+  display: inline-block;
+  vertical-align: top;
+  border: var(--rule);
+  border-radius: var(--radius-md);
+}
+
 /* Player after Play is pressed: fills the frame. */
 .prose .video iframe {
   position: absolute;

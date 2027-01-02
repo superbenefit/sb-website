@@ -32,6 +32,9 @@
  * - The cells are the ones on the governance server, so a cell with no entry
  *   is listed, without a date, and an entry with no cell is not
  *   (./cells.ts). While the server can't be reached, the sitemap isn't cached.
+ * - The updates are the ones on the knowledge server (./updates.ts), without a
+ *   date of their last change, which the server doesn't give. While it can't be
+ *   reached, the sitemap answers 500 and isn't cached.
  * - The collections and their URLs are the site's routes, below. EmDash's
  *   collection flags (routable, SEO) and URL patterns have no public reader
  *   in 1.5.0, so a collection added in the admin is not listed until it is
@@ -41,10 +44,11 @@ import { getEmDashCollection, getEmDashEntry, getSeoMeta, getSiteSettingsWithCac
 import type { CacheHint } from 'emdash';
 import { env } from 'cloudflare:workers';
 import { getCells } from './cells';
+import { getUpdates } from './updates';
 
 /**
- * The routable collections with SEO (seed/seed.json) and each entry's
- * canonical path.
+ * The routable collections with SEO (seed/seed.json) and the updates, and each
+ * entry's canonical path.
  */
 export const SITEMAP_COLLECTIONS = {
   // src/pages/index.astro; /home 301s to / (src/pages/home.astro).
@@ -108,7 +112,7 @@ export async function sitemapSiteUrl(requestUrl: URL): Promise<{ siteUrl: string
 export interface SitemapUrl {
   /** Canonical path, ending in `/`. */
   path: string;
-  /** When its entry last changed; a cell may have no entry. */
+  /** When its entry last changed; a cell may have no entry, and an update has none. */
   lastmod?: string;
   /** Absolute SEO image URL, or null. */
   image: string | null;
@@ -135,14 +139,14 @@ function pathOf(collection: SitemapCollection, entry: { data: { slug?: unknown }
 /** One address of the site, with the entry behind it. */
 interface Listed {
   path: string;
-  /** Content ID; a cell may have no entry. */
+  /** ID of its EmDash entry, if it has one. */
   id?: string;
   lastmod?: string;
 }
 
 /**
- * What a collection lists, in content ID order, or the cells by name: all of
- * it, or one page. `cacheHint` is false when the result must not be cached.
+ * What a collection lists, in content ID order, the cells by name or the
+ * updates by date: all of it, or one page. `cacheHint` is false when the result must not be cached.
  * Throws when the query fails.
  */
 async function getListed(
@@ -159,6 +163,14 @@ async function getListed(
         lastmod: lastmodOf(entry?.data.updatedAt),
       })),
       cacheHint: complete && cacheHint,
+    };
+  }
+  if (collection === 'updates') {
+    const { updates, complete } = await getUpdates();
+    if (!complete) throw new Error('The updates could not be read.');
+    return {
+      listed: updates.slice(offset, page && offset + SITEMAP_PAGE_SIZE).map(({ slug }) => ({ path: SITEMAP_COLLECTIONS.updates(slug) })),
+      cacheHint: {},
     };
   }
   const { entries, cacheHint, error } = await getEmDashCollection(collection, {

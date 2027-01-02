@@ -11,12 +11,12 @@
  * fields, new labels); a change EmDash calls breaking (a removed field, a new
  * type for a field) is reported and left for a new version, which this script
  * does not make. Types missing from the database are added by the migration
- * that introduced them (scripts/migrate/cells-and-pages.mjs), not here.
+ * that introduced them, not here.
  *
  * Usage (prints the plan; add --apply to make the changes; safe to run again):
  *   NODE_USE_ENV_PROXY=1 node scripts/migrate/block-types-from-seed.mjs https://feature-relaunch.home.superbenefit.dev [--apply]
  *   node scripts/migrate/block-types-from-seed.mjs http://localhost:4321 [--apply]
- * Signs in as cells-and-pages.mjs does (scripts/lib/emdash-api.mjs, connect).
+ * Signs in with connect() (scripts/lib/emdash-api.mjs).
  */
 import { readFile } from 'node:fs/promises';
 import { connect } from '../lib/emdash-api.mjs';

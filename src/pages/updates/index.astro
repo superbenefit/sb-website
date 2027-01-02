@@ -1,25 +1,14 @@
 ---
 import UpdatesIndex from '../../components/UpdatesIndex.astro';
-import { getUpdatesPage, readUpdatesQuery } from '../../utils/updates';
+import { getCells } from '../../utils/cells';
+import { getUpdates, readUpdatesQuery } from '../../utils/updates';
 
 // The updates index, page 1 (docs/relaunch/mockups/pages/updates.html).
 // Rendered on demand and cached under the `/updates` route rule
 // (docs/relaunch/architecture.md, Rendering per route, Caching). Later pages
 // are /updates/page/{n}/ (src/pages/updates/page/[page].astro). The query
-// string carries the search, cell filter and sort (src/utils/updates.ts).
-const query = readUpdatesQuery(Astro.url);
-const data = await getUpdatesPage(1, query);
+// string carries the search, filters and sort (src/utils/updates.ts).
+const [updates, cells] = await Promise.all([getUpdates(), getCells()]);
 ---
 
-<UpdatesIndex
-  items={data.items}
-  page={1}
-  totalPages={data.totalPages}
-  total={data.total}
-  cells={data.cells}
-  categories={data.categories}
-  tag={data.tag}
-  query={query}
-  complete={data.complete}
-  cacheHints={data.cacheHints}
-/>
+<UpdatesIndex updates={updates} cells={cells} query={readUpdatesQuery(Astro.url)} page={1} />

@@ -1,6 +1,6 @@
 /**
  * The cells: what the governance server says of each one, with its EmDash
- * entry (cover, story, updates), matched by slug.
+ * entry (cover, story), matched by slug.
  *
  * The governance server decides which cells there are. A cell with no entry
  * still shows, without a cover or story, and an entry no cell matches does
