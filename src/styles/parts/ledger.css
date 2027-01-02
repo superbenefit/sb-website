@@ -1,5 +1,5 @@
 /* "We provide / You provide" list: .ledger.
-   Copied unchanged from docs/relaunch/mockups/mockups.css (.ledger rules; .block .ledger and .pd__aside .ledger stay with their components). Shared part:
+   Copied unchanged from docs/relaunch/mockups/mockups.css (.ledger rules; the cell page and the Service section set their own spacing). Shared part:
    import it from the page or component that uses these classes. */
 
 .ledger  {

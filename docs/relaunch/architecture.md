@@ -130,7 +130,7 @@ Text from the governance server has no visual editing ref: it is changed in the 
 
 **Sections** ([guide](https://docs.emdashcms.com/guides/sections/)): three reusable pieces of text an editor inserts into any rich text field with `/section` and then edits as their own copy: `contact-prompt`, `discord-prompt`, `accelerator-prompt`. The closing band stays a widget area, because that guide says to "use a widget area when one centrally managed value should update everywhere it appears".
 
-**schema.org**: the Service section's fields map onto [Service](https://schema.org/Service): name, audience, serviceOutput, termsOfService, provider. The labels are the mockup's ("Who it is for", "We provide", "Terms"). `Service.astro` writes the services of a list as an `ItemList` of `Service`; a cell page writes an [Organization](https://schema.org/Organization) that is `memberOf` SuperBenefit (name, description, url, sameAs, location). Updates keep EmDash's own `BlogPosting`. No price, area or rating fields.
+**schema.org**: the Service section's fields map onto [Service](https://schema.org/Service): name, audience, serviceOutput, termsOfService, provider. The labels are "Who it is for", "We provide" and, for the terms, "You provide", as on the home page's panels. `Service.astro` writes the services of a list as an `ItemList` of `Service`; a cell page writes an [Organization](https://schema.org/Organization) that is `memberOf` SuperBenefit (name, description, url, sameAs, location). Updates keep EmDash's own `BlogPosting`. No price, area or rating fields.
 
 **Admin**: each collection has a description, an icon, a sidebar position and list columns (`admin.listColumns`); `updates` lists by publication date (`dateField`).
 

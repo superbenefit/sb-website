@@ -6,8 +6,9 @@
  *
  *  1. Section types, from the seed: adds Grouped text, and gives Accelerator
  *     (`cell_showcase`) its second version.
- *  2. Text: the home page's accelerator section, the accelerator page, and the
- *     edits to About, Services, Updates, Contact and three cell stories.
+ *  2. Text: the home page's two service panels and accelerator section, the
+ *     Services and accelerator pages, and the edits to About, Updates, Contact
+ *     and three cell stories.
  *  3. Slugs: two cells take the slug of their cell file.
  *  4. Menus: the footer menus are the seed's.
  *  5. With --remove-fields: deletes the cell fields the site no longer reads,
@@ -43,6 +44,66 @@ console.log(`${BASE}${APPLY ? '' : ' (dry run: add --apply to make these changes
 
 const text = markdownToPortableText;
 const items = (...lines) => lines.map((item) => ({ item }));
+
+const TRAINING = {
+  provided: items('Help working out what your team needs', 'Introductions to trainers in our network', 'Workshops, advice and hands-on help'),
+  cost: 'Fiat or crypto, priced per training',
+};
+const PROJECTS = {
+  provided: items('Help defining the problem and the plan', 'Facilitation of projects and experiments', 'Apps and tools built with you'),
+  cost: 'Fiat or crypto, starting at $5k USD',
+};
+
+/** The home page's green and orange panels, in that order. */
+const HOME_PANELS = [
+  {
+    eyebrow: 'For teams and organizations',
+    heading: 'Training & Capacity Building',
+    text: 'Find the right people to train your team',
+    items: TRAINING.provided,
+    cost: TRAINING.cost,
+    button_label: 'See training services',
+    button_url: '/services/',
+  },
+  {
+    eyebrow: 'For projects with a social purpose',
+    heading: 'Project Design & Development',
+    text: 'Plan, test and build with our team',
+    items: PROJECTS.provided,
+    cost: PROJECTS.cost,
+    button_label: 'See project services',
+    button_url: '/services/',
+  },
+];
+
+const SERVICES_PAGE = [
+  {
+    _type: 'text_section',
+    heading: 'How it works',
+    body: text(`
+Write to us about your team or project. We reply within a few days, then talk with you about what you need, who can help and what it costs.
+
+You don’t need to join SuperBenefit to use a service. Teams that want to join can read about the [Peer to Peer Accelerator](/cells/).`),
+    background: 'Charcoal',
+  },
+  {
+    _type: 'service',
+    list_heading: 'What we offer',
+    title: 'Training & Capacity Building',
+    audience: 'Teams and organizations that want to learn a skill or solve a problem.',
+    deliverables: TRAINING.provided,
+    service_terms: TRAINING.cost,
+    body: text('Many people and teams in our network offer training. Tell us what your team wants to learn, and we introduce you to people who can teach it. Topics include technology, data and how teams work together.'),
+  },
+  {
+    _type: 'service',
+    title: 'Project Design & Development',
+    audience: 'Projects that use technology for a social purpose.',
+    deliverables: PROJECTS.provided,
+    service_terms: PROJECTS.cost,
+    body: text('We help you decide what to do, test it on a small scale and build it. You can start with an idea, a problem or a project that is already running.'),
+  },
+];
 
 const HOME_ACCELERATOR = {
   heading: 'Peer to Peer Accelerator',
@@ -153,10 +214,14 @@ const ABOUT = [
 /** A page or cell's changes: `seo` and `slug` replace, `data` takes the entry's data and returns the fields to change. */
 const PAGES = {
   home: {
-    seo: { description: 'SuperBenefit runs a peer to peer accelerator for self-directed teams, and works with communities and organizations on their own data and infrastructure.' },
+    seo: { description: 'SuperBenefit runs a peer to peer accelerator for self-directed teams, connects teams with training, and helps plan and build projects with a social purpose.' },
     data: ({ layout }) => ({
       second_button_label: 'See the teams',
-      layout: layout.map((block) => (block._type === 'cell_showcase' ? { _type: 'cell_showcase', _version: 2, _key: block._key, ...HOME_ACCELERATOR } : block)),
+      layout: layout.map((block) => {
+        if (block._type === 'cell_showcase') return { _type: 'cell_showcase', _version: 2, _key: block._key, ...HOME_ACCELERATOR };
+        if (block._type !== 'offer_panel') return block;
+        return { ...block, ...HOME_PANELS[layout.filter(({ _type }) => _type === 'offer_panel').indexOf(block)] };
+      }),
     }),
   },
   cells: {
@@ -181,8 +246,11 @@ const PAGES = {
     }),
   },
   services: {
-    data: ({ layout }) => ({
-      layout: layout.map((block) => (block.title === 'Nonprofit DAO Accelerator' ? { ...block, title: 'Project co-stewardship' } : block)),
+    seo: { description: 'Training from people in SuperBenefit’s network, and help to plan, test and build projects with a social purpose.' },
+    data: () => ({
+      eyebrow: 'For teams and organizations',
+      intro: 'We connect teams with training, and help plan and build projects with a social purpose.',
+      layout: SERVICES_PAGE.map((block, i) => ({ _version: 1, _key: `services${i}`, ...block })),
     }),
   },
   updates: {

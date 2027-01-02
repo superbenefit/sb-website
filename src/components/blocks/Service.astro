@@ -2,9 +2,10 @@
 /**
  * Services: one Service section per service, and services placed one after
  * another render as one list (src/utils/sections.ts, GROUPED), under the
- * first one's "Heading above the services". Each shows who it is for, what
- * we provide, its terms and its details, built to the services list in
- * docs/relaunch/mockups/pages/services.html.
+ * first one's "Heading above the services". Each shows its name and details,
+ * then who it is for, what we provide and what the customer provides (its
+ * terms), labelled as on the home page's panels. Spacing separates them, as
+ * in the accelerator page's groups (GroupedText.astro).
  *
  * A service is a section of the Services page, not an entry of its own
  * (issue #104): EmDash repeaters take neither rich text nor a nested list
@@ -24,7 +25,6 @@ import Ledger from '../Ledger.astro';
 import RichText from '../rich-text/RichText.astro';
 import SectionDivider from './SectionDivider.astro';
 import '../../styles/parts/sec.css';
-import '../../styles/parts/blocks.css';
 
 type Props = BlockComponentProps<PageLayoutServiceBlock>;
 const { value } = Astro.props;
@@ -58,26 +58,76 @@ const head = blockRefs(place.edit, 'layout', value._key);
         <h2 class="display" {...head('list_heading')}>{value.list_heading}</h2>
       </div>
     )}
-    <div class="blocks">
+    <div class="services">
       {services.map((service) => {
         // Each service is its own block, with its own refs (src/utils/edit.ts).
         const ref = blockRefs(place.edit, 'layout', service._key);
         return (
-          <article class="block" {...ref()}>
-            <h3 {...ref('title')}>{service.title}</h3>
-            <div class="block__main">
-              <Ledger
-                rows={[
-                  { label: 'Who it is for', text: service.audience, ref: ref('audience') },
-                  { label: 'We provide', items: (service.deliverables ?? []).map((row, index) => ({ text: row.item, ref: ref('deliverables', index, 'item') })) },
-                  { label: 'Terms', text: service.service_terms, ref: ref('service_terms') },
-                ]}
-              />
+          <article class="service" {...ref()}>
+            <div class="service__about">
+              <h3 {...ref('title')}>{service.title}</h3>
               <RichText value={service.body ?? undefined} inherit editRef={ref('body')} />
             </div>
+            <Ledger
+              rows={[
+                { label: 'Who it is for', text: service.audience, ref: ref('audience') },
+                { label: 'We provide', items: (service.deliverables ?? []).map((row, index) => ({ text: row.item, ref: ref('deliverables', index, 'item') })) },
+                { label: 'You provide', text: service.service_terms, ref: ref('service_terms') },
+              ]}
+            />
           </article>
         );
       })}
     </div>
   </div>
 </section>
+
+<style>
+  .sec__head {
+    margin-bottom: var(--space-xl-half);
+  }
+
+  .services {
+    display: grid;
+    gap: var(--space-xl);
+  }
+
+  .service {
+    display: grid;
+    gap: var(--space-lg);
+  }
+
+  .service__about {
+    display: grid;
+    gap: var(--space-md);
+    align-content: start;
+    max-width: 62ch;
+    line-height: 1.55;
+  }
+
+  h3 {
+    font-size: clamp(1.625rem, 1.3rem + 1.4vw, 2.25rem);
+    line-height: 1.12;
+    text-wrap: balance;
+  }
+
+  .service :global(.ledger) {
+    display: grid;
+    gap: 1.25rem;
+    margin: 0;
+    border: 0;
+  }
+
+  .service :global(.ledger > div) {
+    padding: 0;
+    border: 0;
+  }
+
+  /* Narrower, two columns would break most of the short lines. */
+  @media (min-width: 1200px) {
+    .service {
+      grid-template-columns: 1fr 1fr;
+      gap: var(--space-xl);
+    }
+  }
+</style>
